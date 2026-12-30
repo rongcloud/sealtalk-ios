@@ -8,7 +8,7 @@
 
 #import "RCDSMSDKHelper.h"
 
-#if !RCDDebugFraundPreventionDisable
+#if !RCDDebugFraundPreventionDisable && !TARGET_OS_SIMULATOR
 #import "SmAntiFraud.h"
 #endif
 
@@ -25,7 +25,7 @@ static NSString *const PUBLICK_KEY = @"";
 @implementation RCDSMSDKHelper
 
 + (void)setupSMSDK {
-#if !RCDDebugFraundPreventionDisable
+#if !RCDDebugFraundPreventionDisable && !TARGET_OS_SIMULATOR
     RCDSMSDKDelegate *delegate1 = [[RCDSMSDKDelegate alloc]init] ;
     
     SmOption *option = [[SmOption alloc] init];
@@ -44,7 +44,7 @@ static NSString *const PUBLICK_KEY = @"";
 }
 
 + (NSString *)getDeviceId {
-#if RCDDebugFraundPreventionDisable
+#if RCDDebugFraundPreventionDisable || TARGET_OS_SIMULATOR
     return @"0000-0000-0000-0000" ;
 #else
     return [[SmAntiFraud shareInstance] getDeviceId] ;

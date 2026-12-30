@@ -159,6 +159,13 @@
     self.agreeButton.enabled = hidden;
     self.ignoreButton.enabled = hidden;
     self.statusLabel.hidden = hidden;
+    UIView *trailingView = hidden ? self.ignoreButton : self.statusLabel;
+    [self.infoLabel mas_remakeConstraints:^(MASConstraintMaker *make) {
+        make.bottom.equalTo(self.portraitImageView);
+        make.left.equalTo(self.portraitImageView.mas_right).offset(9);
+        make.right.equalTo(trailingView.mas_left).offset(-8);
+        make.height.offset(20);
+    }];
 }
 
 - (void)addSubviews {
@@ -180,20 +187,13 @@
         make.top.equalTo(self.portraitImageView).offset(2);
         make.left.equalTo(self.portraitImageView.mas_right).offset(9);
         make.height.offset(20);
-        make.width.offset(200);
+        make.right.equalTo(self.timeLabel.mas_left).offset(-8);
     }];
 
     [self.timeLabel mas_updateConstraints:^(MASConstraintMaker *make) {
         make.right.equalTo(self.contentView.mas_right).offset(-10);
         make.top.equalTo(self.nameLabel);
         make.height.offset(17);
-    }];
-
-    [self.infoLabel mas_updateConstraints:^(MASConstraintMaker *make) {
-        make.bottom.equalTo(self.portraitImageView);
-        make.left.equalTo(self.portraitImageView.mas_right).offset(9);
-        make.height.offset(20);
-        make.width.offset([UIScreen mainScreen].bounds.size.width - 200);
     }];
 
     [self.agreeButton mas_updateConstraints:^(MASConstraintMaker *make) {
@@ -213,6 +213,11 @@
         make.bottom.equalTo(self.agreeButton);
         make.height.offset(30);
     }];
+    for (UIView *view in @[self.timeLabel, self.statusLabel, self.agreeButton, self.ignoreButton]) {
+        [view setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+        [view setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    }
+    [self setStatusLabelHidden:NO];
 }
 #pragma mark - getter
 - (UIImageView *)portraitImageView {

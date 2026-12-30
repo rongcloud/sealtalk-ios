@@ -107,13 +107,17 @@
 }
 
 + (void)sendCombineV2:(RCMessageContent *)content forConversation:(RCConversation *)conversation {
-    [[RCIM sharedRCIM] sendMediaMessage:conversation.conversationType targetId:conversation.targetId content:content pushContent:nil pushData:nil progress:^(int progress, long messageId) {
+    RCMessage *message = [[RCMessage alloc] initWithType:conversation.conversationType
+                                                 targetId:conversation.targetId
+                                                direction:MessageDirection_SEND
+                                                 content:content];
+    [[RCIM sharedRCIM] sendMediaMessage:message pushContent:nil pushData:nil attached:nil progress:^(int progress, RCMessage *progressMessage) {
             
-        } success:^(long messageId) {
+        } successBlock:^(RCMessage *successMessage) {
             
-        } error:^(RCErrorCode errorCode, long messageId) {
+        } errorBlock:^(RCErrorCode errorCode, RCMessage *errorMessage) {
             
-        } cancel:^(long messageId) {
+        } cancel:^(RCMessage *cancelMessage) {
             
         }];
     [NSThread sleepForTimeInterval:0.4];

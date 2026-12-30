@@ -17,7 +17,9 @@
 #import "RCDProxySettingControllerViewController.h"
 #import "RCDRCIMDataSource.h"
 #import "RCDTestMessage.h"
+#if !TARGET_OS_SIMULATOR
 #import <RongCallKit/RongCallKit.h>
+#endif
 #import "RCDUtilities.h"
 #import "UIColor+RCColor.h"
 #import "RCDBuglyManager.h"
@@ -32,20 +34,27 @@
 #import "RCDChatNotificationMessage.h"
 #import "RCDChatManager.h"
 #import "RCDIMService.h"
+#import "RCDIMConnectionErrorHandler.h"
 #import "RCDPokeMessage.h"
 #import "RCDPokeManager.h"
 #import "RCDClearMessage.h"
 #import "RCDLanguageManager.h"
+#if !TARGET_OS_SIMULATOR
 #import <UMCommon/UMCommon.h>
 #import <UMAPM/UMAPMConfig.h>
+#endif
 #import "RCDHTTPUtility.h"
 #import "RCDUltraGroupNotificationMessage.h"
 #import "RCUGroupNotificationMessage.h"
+#if !TARGET_OS_SIMULATOR
 //#import <RongiFlyKit/RongiFlyKit.h>
-#ifdef DEBUG
+#endif
+#if defined(DEBUG) && !TARGET_OS_SIMULATOR
 #import <DoraemonKit/DoraemonManager.h>
 #endif
+#if defined(DEBUG) && !TARGET_OS_SIMULATOR
 #define DORAEMON_APPID @""
+#endif
 #define BUGLY_APPID @""
 #define LOG_EXPIRE_TIME -7 * 24 * 60 * 60
 
@@ -60,13 +69,18 @@
 
 #import "RCTransationPersistModel.h"
 #import "RCDEnvironmentContext.h"
+#import "RCDEnvironmentModel.h"
+#import "RCDChatViewController.h"
 
 #import "RCDFraudPreventionManager.h"
 #import "RCDAlertBuilder.h"
 #import "RCDSemanticContext.h"
+#if !TARGET_OS_SIMULATOR
 #import <RongRTCLib/RongRTCLib.h>
+#endif
 #import "RCUViewModelManager.h"
 #import <RongIMKit/RCIMKitThemeManager.h>
+#import <RongIMKit/RCThreadMessageDetailViewController.h>
 #import "RCDThemesContext.h"
 
 extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
@@ -78,21 +92,29 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
 #endif
 
 @property (nonatomic, assign) BOOL allowAutorotate;
+@property (nonatomic, strong) RCDIMConnectionErrorHandler *connectionErrorHandler;
 @end
 
 @implementation AppDelegate
 
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
-    self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
+    if (@available(iOS 13.0, *)) {
+        // Scene 连接后由 UIWindowScene 提供窗口的实际可用区域。
+        self.window = [[UIWindow alloc] initWithFrame:CGRectZero];
+    } else {
+        self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
+    }
     self.window.backgroundColor = [UIColor whiteColor];
-    [self.window makeKeyAndVisible];
+    if (@available(iOS 13.0, *)) {
+    } else {
+        [self.window makeKeyAndVisible];
+    }
     [self registerSealTalkDefaultDebugOptions];
     
     [self configUMCommon];
    
     [self configSealTalkWithApp:application andOptions:launchOptions];
-    [self configDoraemon];
     [self configThemes];
     [self configureIMAndEnterHomeIfNeed];
 
@@ -101,15 +123,14 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
 
 - (void)registerSealTalkDefaultDebugOptions {
     [DEFAULTS registerDefaults:@{
-        RCDDebugEnableMessageReactionKey : @YES
+        RCDDebugEnableMessageReactionKey : @YES,
+        RCDDebugEnableThreadMessageKey : @YES
     }];
 }
 
 - (void)configureIMAndEnterHomeIfNeed {
     NSString *userId = [DEFAULTS objectForKey:RCDUserIdKey];
     NSString *token = [DEFAULTS objectForKey:RCDIMTokenKey];
-    [RCDThemesContext configureLivelyThemeIfNeed];
-
     if (userId && token) {
         [self configRongIM];
         [self loginAndEnterMainPage];
@@ -136,10 +157,12 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
     // improxy 为nil，取消代理
     BOOL success = [[RCCoreClient sharedCoreClient] setProxy:improxy];
     if (success) {
+#if !TARGET_OS_SIMULATOR
         RCRTCConfig *config = [[RCRTCConfig alloc] init];
         RCRTCProxy *rtcproxy = [RCDProxySettingControllerViewController currentAPPSettingRTCProxy];
         config.proxy = rtcproxy;
         [[RCRTCEngine sharedInstance] initWithConfig:config];
+#endif
         
         // setProxy 的地方，也要及时更新全局配置 SDWebImage， 允许使用代理模式加载图片
         [RCDHTTPUtility configProxySDWebImage];
@@ -156,18 +179,22 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
     NSString *appKey = [RCDEnvironmentContext appKey];
     [[RCIM sharedRCIM] initWithAppKey:appKey option:initOption];
 
+#if !TARGET_OS_SIMULATOR
     // 开启通话防诈骗提醒：主叫/被叫弹出通话页面前先提示防诈，用户确认后才继续通话
     RCCall *call = [RCCall sharedRCCall];
     SEL antiFraudTipSelector = NSSelectorFromString(@"setAntiFraudTipEnabled:");
     if ([call respondsToSelector:antiFraudTipSelector]) {
         ((void (*)(id, SEL, BOOL))objc_msgSend)(call, antiFraudTipSelector, YES);
     }
+#endif
 
     // 设置appVersion
     NSDictionary *infoDictionary = [[NSBundle mainBundle] infoDictionary];
     NSString *app_Version = [infoDictionary objectForKey:@"CFBundleShortVersionString"];
     [[RCCoreClient sharedCoreClient] setAppVer:app_Version];
+#if !TARGET_OS_SIMULATOR
     //[RCiFlyKit setiFlyAppkey:IFLY_APPKEY];
+#endif
     
     //关闭消息排重
     [self disableCheckDupMessageIfNeed];
@@ -216,6 +243,7 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
     RCKitConfigCenter.message.showUnkownMessageNotificaiton = YES;
     RCKitConfigCenter.message.enableMessageMentioned = YES;
     RCKitConfigCenter.message.enableMessageRecall = YES;
+    RCKitConfigCenter.message.enableThreadMessage = YES;
     RCKitConfigCenter.message.isMediaSelectorContainVideo = YES;
     RCKitConfigCenter.message.enableSendCombineMessage = YES;
     RCKitConfigCenter.message.reeditDuration = 60;
@@ -226,10 +254,8 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
         showReactionUserName ? RCMessageReactionDisplayModeDetail : RCMessageReactionDisplayModeCountOnly;
     [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"RCMessageReactionMockEnabled"];
     RCKitConfigCenter.message.enableQuoteV2 = [DEFAULTS boolForKey:RCDDebugEnableQuoteV2Key];
-    id quoteWhiteList = [DEFAULTS objectForKey:RCDDebugQuoteMessageTypeWhiteListKey];
-    if ([quoteWhiteList isKindOfClass:[NSArray class]]) {
-        RCKitConfigCenter.message.quoteMessageTypeWhiteList = [quoteWhiteList copy];
-    }
+    RCKitConfigCenter.message.enableThreadMessage = [DEFAULTS boolForKey:RCDDebugEnableThreadMessageKey];
+    RCKitConfigCenter.message.quoteMessageTypeWhiteList = [RCDUtilities quoteMessageTypeWhiteList];
     // 配置已编辑文字的颜色
     // RCKitConfigCenter.message.editedTextColor = RCDYCOLOR(0x4679FF, 0x4679FF);
 
@@ -292,15 +318,26 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
     });
    
 }
+
+#if defined(DEBUG) && !TARGET_OS_SIMULATOR
 - (void)configDoraemon {
-    #ifdef DEBUG
     [[DoraemonManager shareInstance] installWithPid:DORAEMON_APPID];
-    #endif
 }
 
+- (void)showDoraemon {
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        [self configDoraemon];
+    });
+    [[DoraemonManager shareInstance] showDoraemon];
+}
+#endif
+
 - (void)configUMCommon {
+#if !TARGET_OS_SIMULATOR
     [UMAPMConfig defaultConfig].crashAndBlockMonitorEnable = NO;
     [UMConfigure initWithAppkey:UMENG_APPKEY channel:nil];
+#endif
 }
 
 - (void)configSealTalkWithApp:(UIApplication *)application andOptions:(NSDictionary *)launchOptions {
@@ -380,6 +417,7 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
         [self requestTranslationTokenBy:userId];
         
         [self insertSharedMessageIfNeed];
+        [self.connectionErrorHandler beginConnection];
         [[RCDIMService sharedService] connectWithToken:token dbOpened:^(RCDBErrorCode code) {
             NSLog(@"RCDBOpened %@", code ? @"failed" : @"success");
         }success:^(NSString *userId) {
@@ -387,15 +425,7 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
             [mainTabBarVC updateBadgeValueForTabBarItem];
         }error:^(RCConnectErrorCode status) {
             NSLog(@"connectWithToken error: %@", @(status));
-            if (status == RC_CONN_TOKEN_INCORRECT) {
-                [self gotoLoginViewAndDisplayReasonInfo:@"无法连接到服务器"];
-                NSLog(@"Token无效");
-            } else if (status == RC_CONN_USER_BLOCKED) {
-                [self fraudPreventionByUserBlocked] ;
-            } else {
-                NSString *reason = [NSString stringWithFormat:@"连接失败 %@", @(status)];
-                [self gotoLoginViewAndDisplayReasonInfo:reason];
-            }
+            [self.connectionErrorHandler handleConnectionError:status];
         }];
     } else {
         RCNDLoginViewController *vc = [[RCNDLoginViewController alloc] init];
@@ -423,20 +453,12 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
 
 // 用户被封禁时处理
 - (void)fraudPreventionByUserBlocked {
-    [[RCIM sharedRCIM] logout];
-    [DEFAULTS removeObjectForKey:RCDIMTokenKey];
-    [DEFAULTS synchronize];
-    __weak typeof(self) weakSelf = self;
-    rcd_dispatch_main_async_safe(^{
-        RCNDLoginViewController *loginVC = [[RCNDLoginViewController alloc] init];
-        RCDNavigationViewController *_navi = [[RCDNavigationViewController alloc] initWithRootViewController:loginVC];
-        weakSelf.window.rootViewController = _navi;
-        [RCDAlertBuilder showFraudPreventionRejectAlert];
-    });
+    [self.connectionErrorHandler handleConnectionError:RC_CONN_USER_BLOCKED];
 }
 
 //退出登录
 - (void)logoutWithFraudPrevention{
+    [self stopIMRecovery];
     [UIApplication sharedApplication].applicationIconBadgeNumber = 0;
     [DEFAULTS removeObjectForKey:RCDIMTokenKey];
     [DEFAULTS synchronize];
@@ -601,7 +623,9 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
 }
 
 - (void)didLoginCookieExpiredNotification:(NSNotification *)notification{
-    [self gotoLoginViewAndDisplayReasonInfo:@"未登录或登录凭证失效"];
+    rcd_dispatch_main_async_safe(^{
+        [self gotoLoginViewAndDisplayReasonInfo:@"未登录或登录凭证失效"];
+    });
 }
 
 #pragma mark - RCIMConnectionStatusDelegate
@@ -612,52 +636,19 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
  *  @param status 网络状态。
  */
 - (void)onRCIMConnectionStatusChanged:(RCConnectionStatus)status {
-    if (status == ConnectionStatus_KICKED_OFFLINE_BY_OTHER_CLIENT) {
-        [self showAlert:RCDLocalizedString(@"alert")
-                   message:RCDLocalizedString(@"accout_kicked")
-            cancelBtnTitle:RCDLocalizedString(@"i_know")];
-        RCNDLoginViewController *loginVC = [[RCNDLoginViewController alloc] init];
-        RCDNavigationViewController *_navi = [[RCDNavigationViewController alloc] initWithRootViewController:loginVC];
-        self.window.rootViewController = _navi;
-    } else if (status == ConnectionStatus_TOKEN_INCORRECT) {
-        [RCDLoginManager getToken:^(BOOL success, NSString *_Nonnull token, NSString *_Nonnull userId) {
-            if (success) {
-                [[RCDIMService sharedService] connectWithToken:token
-                    dbOpened:^(RCDBErrorCode code) {
-                        NSLog(@"RCDBOpened %@", code ? @"failed" : @"success");
-                    }
-                    success:^(NSString *userId) {
+    [self.connectionErrorHandler handleConnectionStatus:status];
+}
 
-                    }
-                    error:^(RCConnectErrorCode status){
+- (void)stopIMRecovery {
+    [self.connectionErrorHandler stopRecovery];
+}
 
-                    }];
-            }
-        }];
-    } else if (status == ConnectionStatus_DISCONN_EXCEPTION) {
-        /* 原本处理
-        [self showAlert:RCDLocalizedString(@"alert")
-                   message:RCDLocalizedString(@"Your_account_has_been_banned")
-            cancelBtnTitle:RCDLocalizedString(@"i_know")];
-        */
-        
-        [[RCCoreClient sharedCoreClient] disconnect];
-        RCNDLoginViewController *loginVC = [[RCNDLoginViewController alloc] init];
-        RCDNavigationViewController *_navi = [[RCDNavigationViewController alloc] initWithRootViewController:loginVC];
-        self.window.rootViewController = _navi;
-        // 添加逻辑，退出登录
-        [self fraudPreventionByUserBlocked] ;
-        // 修改后提示框提示
-        [RCDAlertBuilder showFraudPreventionRejectAlert] ;
-    } else if (status == ConnectionStatus_USER_ABANDON) {
-        [self showAlert:RCDLocalizedString(@"alert")
-                   message:RCDLocalizedString(@"Your_account_has_been_logout")
-            cancelBtnTitle:RCDLocalizedString(@"i_know")];
-        [[RCCoreClient sharedCoreClient] disconnect];
-        RCNDLoginViewController *loginVC = [[RCNDLoginViewController alloc] init];
-        RCDNavigationViewController *_navi = [[RCDNavigationViewController alloc] initWithRootViewController:loginVC];
-        self.window.rootViewController = _navi;
+- (RCDIMConnectionErrorHandler *)connectionErrorHandler {
+    if (!_connectionErrorHandler) {
+        _connectionErrorHandler = [[RCDIMConnectionErrorHandler alloc] init];
     }
+    _connectionErrorHandler.window = self.window;
+    return _connectionErrorHandler;
 }
 
 - (BOOL)onRCIMCustomLocalNotification:(RCMessage *)message withSenderName:(NSString *)senderName {
@@ -686,6 +677,10 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
 }
 
 - (BOOL)application:(UIApplication *)app openURL:(NSURL *)url options:(NSDictionary<NSString *, id> *)options {
+    return [self handleOpenURL:url];
+}
+
+- (BOOL)handleOpenURL:(NSURL *)url {
     if ([[RCIM sharedRCIM] openExtensionModuleUrl:url]) {
         return YES;
     } else if ([url.absoluteString containsString:@"sealtalk:"]) {
@@ -698,10 +693,7 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
             openURL:(NSURL *)url
   sourceApplication:(NSString *)sourceApplication
          annotation:(id)annotation {
-    if ([[RCIM sharedRCIM] openExtensionModuleUrl:url]) {
-        return YES;
-    }
-    return YES;
+    return [self handleOpenURL:url];
 }
 
 - (BOOL)onRCIMCustomAlertSound:(RCMessage *)message {
@@ -717,6 +709,7 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
 }
 
 - (void)gotoLoginViewAndDisplayReasonInfo:(NSString *)reason {
+    [self stopIMRecovery];
     [[RCIM sharedRCIM] logout];
     [DEFAULTS removeObjectForKey:RCDIMTokenKey];
     [RCDNotificationServiceDefaults removeObjectForKey:RCDIMTokenKey];
@@ -1039,7 +1032,7 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
 
     if ([message.content isKindOfClass:[RCCombineMessage class]]) {
         // 只拦截合并转发消息
-        [[RCIM sharedRCIM] sendMediaMessage:message pushContent:nil pushData:nil uploadPrepare:^(RCUploadMediaStatusListener *uploadListener) {
+        [[RCIM sharedRCIM] sendMediaMessage:message pushContent:nil pushData:nil attached:nil uploadPrepare:^(RCUploadMediaStatusListener *uploadListener) {
 
             RCCombineMessage *msgContent = (RCCombineMessage *)uploadListener.currentMessage.content;
             msgContent.remoteUrl = @"https://html-aws-or.ronghub.com/VA5SSVUES1xcVVsAXXJheU1hfVtORggOAAQBDQAPCTc3OTg=.html";
@@ -1085,6 +1078,8 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
 #pragma mark - RCIMKitThemeDelegate
 
 - (void)configThemes {
+    // 首次主题配置不能触发主页重建，页面由登录状态初始化流程决定。
+    [RCDThemesContext configureLivelyThemeIfNeed];
     [RCDThemesContext applyThemes];
     [RCIMKitThemeManager addThemeDelegate:self];
 }
@@ -1093,9 +1088,49 @@ extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
        baseOnTheme:(RCIMKitInnerThemesType)type {
     RCNDMainTabBarViewController *mainTabBarVC = [[RCNDMainTabBarViewController alloc] init];
     self.window.rootViewController = mainTabBarVC;
-    [self.window makeKeyAndVisible];
 }
 
 
 
+@end
+
+@interface RCDSceneDelegate : UIResponder <UIWindowSceneDelegate>
+@property (nonatomic, strong) UIWindow *window;
+@end
+
+@implementation RCDSceneDelegate
+- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)options {
+    if (![scene isKindOfClass:UIWindowScene.class]) { return; }
+    AppDelegate *delegate = (AppDelegate *)UIApplication.sharedApplication.delegate;
+    UIWindowScene *windowScene = (UIWindowScene *)scene;
+    if (delegate.window == nil) {
+        self.window = [[UIWindow alloc] initWithWindowScene:windowScene];
+        delegate.window = self.window;
+    } else {
+        self.window = delegate.window;
+        self.window.windowScene = windowScene;
+    }
+    self.window.backgroundColor = [UIColor whiteColor];
+    [self.window makeKeyAndVisible];
+    AppDelegate *appDelegate = (AppDelegate *)UIApplication.sharedApplication.delegate;
+    for (UIOpenURLContext *urlContext in options.URLContexts) {
+        [appDelegate handleOpenURL:urlContext.URL];
+    }
+}
+
+- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)URLContexts API_AVAILABLE(ios(13.0)) {
+    AppDelegate *appDelegate = (AppDelegate *)UIApplication.sharedApplication.delegate;
+    for (UIOpenURLContext *urlContext in URLContexts) {
+        [appDelegate handleOpenURL:urlContext.URL];
+    }
+}
+- (void)sceneWillResignActive:(UIScene *)scene {
+    [UIApplication.sharedApplication.delegate applicationWillResignActive:UIApplication.sharedApplication];
+}
+- (void)sceneDidEnterBackground:(UIScene *)scene {
+    [UIApplication.sharedApplication.delegate applicationDidEnterBackground:UIApplication.sharedApplication];
+}
+- (void)sceneWillEnterForeground:(UIScene *)scene {
+    [UIApplication.sharedApplication.delegate applicationWillEnterForeground:UIApplication.sharedApplication];
+}
 @end

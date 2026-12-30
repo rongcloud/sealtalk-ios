@@ -15,7 +15,9 @@
 #import "RCDUtilities.h"
 #import "RCDFriendRemarksViewController.h"
 #import "RCDChatViewController.h"
+#if !TARGET_OS_SIMULATOR
 #import <RongCallKit/RongCallKit.h>
+#endif
 #import "UIView+MBProgressHUD.h"
 #import "RCDUserInfoManager.h"
 #import "RCDPersonDetailCell.h"
@@ -140,7 +142,7 @@ typedef NS_ENUM(NSInteger, RCDFriendDescriptionType) {
         lastView = self.tableView;
     }
 
-    if (![self isCurrentUser]) {
+    if (!TARGET_OS_SIMULATOR && ![self isCurrentUser]) {
         [self.contentView addSubview:self.audioCallButton];
         [self.contentView addSubview:self.videoCallButton];
         [self.conversationButton mas_makeConstraints:^(MASConstraintMaker *make) {
@@ -404,13 +406,17 @@ typedef NS_ENUM(NSInteger, RCDFriendDescriptionType) {
 }
 
 - (void)audioCall:(UIButton *)sender {
+#if !TARGET_OS_SIMULATOR
 //语音通话
     [[RCCall sharedRCCall] startSingleCall:self.userInfo.userId mediaType:RCCallMediaAudio];
+#endif
 }
 
 - (void)videoCall:(UIButton *)sender {
+#if !TARGET_OS_SIMULATOR
 //视频通话
     [[RCCall sharedRCCall] startSingleCall:self.userInfo.userId mediaType:RCCallMediaVideo];
+#endif
 }
 
 - (void)presentActionSheet {

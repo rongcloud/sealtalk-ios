@@ -8,61 +8,48 @@
 
 #import "RCDQRCodeManager.h"
 #import <Photos/PHPhotoLibrary.h>
-#import <ZXingObjC/ZXingObjC.h>
+#import <AVFoundation/AVFoundation.h>
+#import <CoreImage/CoreImage.h>
 #import <RongIMKit/RCKitCommonDefine.h>
 #import <RongIMKit/RCAlertView.h>
 @implementation RCDQRCodeManager
 + (UIImage *)getQRCodeImage:(NSString *)content {
-    NSError *error = nil;
-    UIImage *image;
-    ZXMultiFormatWriter *writer = [ZXMultiFormatWriter writer];
-    ZXBitMatrix *result = [writer encode:content format:kBarcodeFormatQRCode width:500 height:500 error:&error];
-    if (result) {
-        CGImageRef imageRef = CGImageRetain([[ZXImage imageWithMatrix:result] cgimage]);
-
-        // This CGImageRef image can be placed in a UIImage, NSImage, or written to a file.
-        image = [UIImage imageWithCGImage:imageRef];
+    if (content.length == 0) {
+        return nil;
+    }
+    CIFilter *filter = [CIFilter filterWithName:@"CIQRCodeGenerator"];
+    [filter setValue:[content dataUsingEncoding:NSUTF8StringEncoding] forKey:@"inputMessage"];
+    [filter setValue:@"H" forKey:@"inputCorrectionLevel"];
+    CIImage *outputImage = filter.outputImage;
+    if (!outputImage) {
+        return nil;
+    }
+    CGAffineTransform transform = CGAffineTransformMakeScale(10.0, 10.0);
+    outputImage = [outputImage imageByApplyingTransform:transform];
+    CIContext *context = [CIContext contextWithOptions:nil];
+    CGImageRef imageRef = [context createCGImage:outputImage fromRect:outputImage.extent];
+    UIImage *image = imageRef ? [UIImage imageWithCGImage:imageRef] : nil;
+    if (imageRef) {
         CGImageRelease(imageRef);
-    } else {
-        NSString *errorMessage = [error localizedDescription];
-        NSLog(@"getQRCodeImage:%@", errorMessage);
     }
     return image;
 }
 
 + (NSString *)decodeQRCodeImage:(UIImage *)image {
-    CGImageRef imageToDecode = image.CGImage; // Given a CGImage in which we are looking for barcodes
-    ZXLuminanceSource *source = [[ZXCGImageLuminanceSource alloc] initWithCGImage:imageToDecode];
-    ZXBinaryBitmap *bitmap = [ZXBinaryBitmap binaryBitmapWithBinarizer:[ZXHybridBinarizer binarizerWithSource:source]];
-
-    NSError *error = nil;
-
-    // There are a number of hints we can give to the reader, including
-    // possible formats, allowed lengths, and the string encoding.
-    ZXDecodeHints *hints = [ZXDecodeHints hints];
-
-    ZXMultiFormatReader *reader = [ZXMultiFormatReader reader];
-    ZXResult *result = [reader decode:bitmap hints:hints error:&error];
-    NSString *contents;
-    if (result) {
-        // The coded result as a string. The raw data can be accessed with
-        // result.rawBytes and result.length.
-        contents = result.text;
-    } else {
-        // ZXingObjC bug：有的图片识别不出，这时在用系统识别一次
-        UIImage *pickImage = image;
-        CIDetector *detector = [CIDetector detectorOfType:CIDetectorTypeQRCode
-                                                  context:nil
-                                                  options:@{CIDetectorAccuracy : CIDetectorAccuracyHigh}];
-        // 获取选择图片中识别结果
-        NSArray *features = [detector featuresInImage:[CIImage imageWithData:UIImagePNGRepresentation(pickImage)]];
-        if (features.count > 0) {
-            CIQRCodeFeature *feature = features[0];
-            NSString *stringValue = feature.messageString;
-            contents = stringValue;
+    if (!image.CGImage) {
+        return nil;
+    }
+    CIDetector *detector = [CIDetector detectorOfType:CIDetectorTypeQRCode
+                                              context:nil
+                                              options:@{CIDetectorAccuracy : CIDetectorAccuracyHigh}];
+    NSArray<CIFeature *> *features =
+        [detector featuresInImage:[CIImage imageWithCGImage:image.CGImage]];
+    for (CIFeature *feature in features) {
+        if ([feature isKindOfClass:[CIQRCodeFeature class]]) {
+            return ((CIQRCodeFeature *)feature).messageString;
         }
     }
-    return contents;
+    return nil;
 }
 
 /** 校验是否有相机权限 */

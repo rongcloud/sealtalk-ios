@@ -8,7 +8,9 @@
 
 #import <Foundation/Foundation.h>
 #import <RongContactCard/RongContactCard.h>
+#if !TARGET_OS_SIMULATOR
 #import <RongCallKit/RongCallKit.h>
+#endif
 
 #define RCDDataSource [RCDRCIMDataSource sharedInstance]
 
@@ -19,7 +21,10 @@
 
 @interface RCDRCIMDataSource
     : NSObject <RCIMUserInfoDataSource, RCIMGroupInfoDataSource, RCIMGroupUserInfoDataSource,
-                RCCallGroupMemberDataSource, RCIMGroupMemberDataSource, RCCCContactsDataSource, RCCCGroupDataSource>
+#if !TARGET_OS_SIMULATOR
+                RCCallGroupMemberDataSource,
+#endif
+                RCIMGroupMemberDataSource, RCCCContactsDataSource, RCCCGroupDataSource>
 
 + (RCDRCIMDataSource *)sharedInstance;
 

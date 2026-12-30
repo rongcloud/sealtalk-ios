@@ -1,15 +1,16 @@
 
-platform :ios, '9.0'
+ Xcode 27 / iOS SDK requires a simulator deployment target of at least iOS 15.
+platform :ios, '15.0'
 inhibit_all_warnings!
 
 def im
-  pod 'RongCloudIM/IMLibCore', '5.44.1'
-  pod 'RongCloudIM/IMLib', '5.44.1'
-  pod 'RongCloudIM/IMKit', '5.44.1'
-  pod 'RongCloudIM/RongSticker', '5.44.1'
-  pod 'RongCloudIM/Sight', '5.44.1'
-  pod 'RongCloudIM/ContactCard', '5.44.1'
-  pod 'RongCloudIM/LocationKit', '5.44.1'
+  pod 'RongCloudIM/IMLibCore', '5.50.0'
+  pod 'RongCloudIM/IMLib', '5.50.0'
+  pod 'RongCloudIM/IMKit', '5.50.0'
+  pod 'RongCloudIM/RongSticker', '5.50.0'
+  pod 'RongCloudIM/Sight', '5.50.0'
+  pod 'RongCloudIM/ContactCard', '5.50.0'
+  pod 'RongCloudIM/LocationKit', '5.50.0'
 end
 
 target 'SealTalk' do
@@ -24,18 +25,23 @@ target 'SealTalk' do
   pod 'MBProgressHUD', '1.1.0'
   pod 'SSZipArchive', '2.2.2'
   pod 'SDWebImage', '5.0.6'
-  pod 'Bugly', '2.5.93'
-  pod 'UMAPM', '1.9.0'
-  pod 'UMCCommon', '7.3.7'
-  pod 'UMDevice', '3.4.0'
+  pod 'Bugly', '2.5.93' unless ENV['SEALTALK_SIMULATOR'] == '1'
+  unless ENV['SEALTALK_SIMULATOR'] == '1'
+    pod 'UMAPM', '1.9.0'
+    pod 'UMCCommon', '7.3.7'
+    pod 'UMDevice', '3.4.0'
+  end
   pod 'DQAlertView', '1.3.0'
   pod 'MMWormhole', '~> 2.0.0'
   pod 'MJRefresh', '3.7.6'
   
-  pod 'DoraemonKit/Core', '3.0.2', :configurations => ['Debug', 'AppStoreDebug']
-  pod 'DoraemonKit/WithLoad', '3.0.2', :configurations => ['Debug', 'AppStoreDebug']
-  pod 'DoraemonKit/WithMLeaksFinder', '3.0.2', :configurations => ['Debug', 'AppStoreDebug']
-  
+   SEALTALK_SIMULATOR=1 pod install omits device-only DoKit dependencies.
+  unless ENV['SEALTALK_SIMULATOR'] == '1'
+    pod 'DoraemonKit/Core', '3.0.2', :configurations => ['Debug', 'AppStoreDebug']
+    pod 'DoraemonKit/WithLoad', '3.0.2', :configurations => ['Debug', 'AppStoreDebug']
+    pod 'DoraemonKit/WithMLeaksFinder', '3.0.2', :configurations => ['Debug', 'AppStoreDebug']
+  end
+
   im
   
   pod 'RongCloudRTC/RongCallLib', '~> 5.3.5'
@@ -50,10 +56,24 @@ target "SealTalkNotificationService" do
 end
 
 post_install do |installer|
+  netinet/in.h provides IPv6 declarations; newer SDKs make netinet6/in6.h private.
+ afnetworking_root = installer.sandbox.root + 'AFNetworking/AFNetworking'
+ %w[AFHTTPSessionManager.m AFNetworkReachabilityManager.m].each do |filename|
+  path = afnetworking_root + filename
+  next unless File.file?(path)
+  source = File.read(path)
+  patched_source = source.gsub(/^import <netinet6\/in6\.h>\r?\n/, '')
+  next if source == patched_source
+
+  File.chmod(File.stat(path).mode | 0200, path)
+  File.write(path, patched_source)
+ end
+
  installer.pods_project.targets.each do |target|
   target.build_configurations.each do |config|
    config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO'
-   config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '9.0'
+   config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
   end
  end
+
 end

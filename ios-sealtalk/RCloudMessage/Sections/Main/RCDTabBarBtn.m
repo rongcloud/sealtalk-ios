@@ -10,11 +10,12 @@
 #define kBtnHeight self.bounds.size.height
 
 #import "RCDTabBarBtn.h"
-#import "RCDMainTabBarViewController.h"
+#import "UITabBar+badge.h"
 #import "UIColor+RCColor.h"
 #import <RongIMKit/RongIMKit.h>
 #import "RCDUtilities.h"
 @interface RCDTabBarBtn ()
+@property (nonatomic, assign, readwrite) BOOL badgeInteractionActive;
 
 @property (nonatomic, strong) NSString *tabBarIndex;
 
@@ -72,6 +73,7 @@
 - (UIView *)samllCircleView {
     if (!_samllCircleView) {
         _samllCircleView = [[UIView alloc] init];
+        _samllCircleView.userInteractionEnabled = NO;
         _samllCircleView.backgroundColor = self.backgroundColor;
         [self.superview insertSubview:_samllCircleView belowSubview:self];
     }
@@ -104,6 +106,10 @@
 - (void)pan:(UIPanGestureRecognizer *)pan {
     [self.layer removeAnimationForKey:@"shake"];
 
+    if (pan.state == UIGestureRecognizerStateBegan) {
+        self.badgeInteractionActive = YES;
+        self.samllCircleView.hidden = NO;
+    }
     CGPoint panPoint = [pan translationInView:self];
 
     CGPoint changeCenter = self.center;
@@ -135,15 +141,19 @@
         self.samllCircleView.hidden = YES;
     }
 
-    if (pan.state == UIGestureRecognizerStateEnded) {
+    if (pan.state == UIGestureRecognizerStateEnded ||
+        pan.state == UIGestureRecognizerStateCancelled ||
+        pan.state == UIGestureRecognizerStateFailed) {
 
-        if (dist > _maxDistance) {
+        if (pan.state == UIGestureRecognizerStateEnded && dist > _maxDistance) {
 
             //播放销毁动画
             //      [self startDestroyAnimations];
 
             //销毁全部控件
             [self killAll];
+            self.badgeInteractionActive = NO;
+            [self.tabBar layoutBadges];
 
         } else {
 
@@ -159,7 +169,9 @@
                     self.center = self.samllCircleView.center;
                 }
                 completion:^(BOOL finished) {
-                    self.samllCircleView.hidden = NO;
+                    self.samllCircleView.hidden = YES;
+                    self.badgeInteractionActive = NO;
+                    [self.tabBar layoutBadges];
                 }];
         }
     }
@@ -290,7 +302,7 @@
     CGFloat widthDelta = MAX(44.0 - bounds.size.width, 0);
     CGFloat heightDelta = MAX(44.0 - bounds.size.height, 0);
     bounds = CGRectInset(bounds, -0.5 * widthDelta, -0.5 * heightDelta);
-    if ([RCDMainTabBarViewController currentTabBarItemIndex] > 0) {
+    if (self.tabBar.selectedItem != self.tabBar.items.firstObject) {
         bounds = CGRectZero;
     }
     

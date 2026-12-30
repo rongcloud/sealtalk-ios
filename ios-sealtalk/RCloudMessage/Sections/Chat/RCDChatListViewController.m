@@ -85,7 +85,19 @@
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
+    [self updateConversationListHeaderWidth];
     [self updateBadgeValueForTabBarItem];
+}
+
+- (void)updateConversationListHeaderWidth {
+    CGFloat width = CGRectGetWidth(self.conversationListTableView.bounds);
+    UIView *header = self.conversationListTableView.tableHeaderView;
+    CGRect headerFrame = header.frame;
+    if (headerFrame.size.width != width) {
+        headerFrame.size.width = width;
+        header.frame = headerFrame;
+        self.conversationListTableView.tableHeaderView = header;
+    }
 }
 
 - (void)viewWillTransitionToSize:(CGSize)size
@@ -119,10 +131,8 @@
     BOOL showUnkownMessageNotification = [std boolForKey:RCDDebugShowUnkownMessageNotification];
     RCKitConfigCenter.message.showUnkownMessageNotificaiton = showUnkownMessageNotification;
     RCKitConfigCenter.message.enableQuoteV2 = [std boolForKey:RCDDebugEnableQuoteV2Key];
-    id quoteWhiteList = [std objectForKey:RCDDebugQuoteMessageTypeWhiteListKey];
-    if ([quoteWhiteList isKindOfClass:[NSArray class]]) {
-        RCKitConfigCenter.message.quoteMessageTypeWhiteList = [quoteWhiteList copy];
-    }
+    RCKitConfigCenter.message.enableThreadMessage = [std boolForKey:RCDDebugEnableThreadMessageKey];
+    RCKitConfigCenter.message.quoteMessageTypeWhiteList = [RCDUtilities quoteMessageTypeWhiteList];
     [self updateBadgeValueForTabBarItem];
 }
 
@@ -134,40 +144,43 @@
 #pragma mark - UISearchBarDelegate
 - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar {
     RCDSearchViewController *searchViewController = [[RCDSearchViewController alloc] init];
-    self.searchNavigationController = [[RCDNavigationViewController alloc] initWithRootViewController:searchViewController];
     searchViewController.delegate = self;
-    self.searchNavigationController.modalPresentationStyle = UIModalPresentationFullScreen;
-    [self presentViewController:self.searchNavigationController animated:NO completion:^{
-        
-    }];
+    [self showSearchViewController:searchViewController];
+}
+
+- (void)showSearchViewController:(UIViewController *)searchViewController {
+    RCConversationContainerViewController *container =
+        [RCConversationContainerViewController containerForViewController:self];
+    if (container.isExpanded) {
+        self.searchNavigationController = nil;
+        [self.navigationController pushViewController:searchViewController animated:NO];
+    } else {
+        self.searchNavigationController = [[RCDNavigationViewController alloc] initWithRootViewController:searchViewController];
+        self.searchNavigationController.modalPresentationStyle = UIModalPresentationFullScreen;
+        [self presentViewController:self.searchNavigationController animated:NO completion:nil];
+    }
 }
 
 #pragma mark - RCDSearchViewDelegate
 - (void)searchViewControllerDidClickCancel {
-    [self.searchNavigationController dismissViewControllerAnimated:NO completion:nil];
+    if (self.searchNavigationController) {
+        [self.searchNavigationController dismissViewControllerAnimated:NO completion:nil];
+    } else {
+        [self.navigationController popViewControllerAnimated:NO];
+    }
 }
-
 
 #pragma mark - SearchBar
 - (BOOL)searchBarShouldBeginEditing:(UISearchBar *)searchBar {
     if ([RCIM sharedRCIM].currentDataSourceType == RCDataSourceTypeInfoManagement) {
         RCNDSearchViewModel *vm = [[RCNDSearchViewModel alloc] init];
         RCNDSearchViewController *searchViewController = [[RCNDSearchViewController alloc] initWithViewModel:vm];
-        RCDNavigationViewController *searchNavigationController = [[RCDNavigationViewController alloc] initWithRootViewController:searchViewController];
-        searchNavigationController.modalPresentationStyle = UIModalPresentationFullScreen;
-        [self presentViewController:searchNavigationController animated:NO completion:^{
-            
-        }];
+        [self showSearchViewController:searchViewController];
     } else {
         RCDSearchViewController *searchViewController = [[RCDSearchViewController alloc] init];
-        self.searchNavigationController = [[RCDNavigationViewController alloc] initWithRootViewController:searchViewController];
         searchViewController.delegate = self;
-        self.searchNavigationController.modalPresentationStyle = UIModalPresentationFullScreen;
-        [self presentViewController:self.searchNavigationController animated:NO completion:^{
-            
-        }];
+        [self showSearchViewController:searchViewController];
     }
-   
     return NO;
 }
 
@@ -193,7 +206,9 @@
 - (void)onSelectedTableRow:(RCConversationModelType)conversationModelType
          conversationModel:(RCConversationModel *)model
                atIndexPath:(NSIndexPath *)indexPath {
-    if (self.isClick) {
+    RCConversationContainerViewController *container =
+        [RCConversationContainerViewController containerForViewController:self];
+    if (self.isClick || container.isExpanded) {
         self.isClick = NO;
         if ([model.targetId isEqualToString:RCDGroupNoticeTargetId]) {
             [self pushNoticeListVC];
@@ -475,9 +490,10 @@
                       target:self
                       action:@selector(pushToQRScan)]
     ];
-    UIWindow *window = [RCKitUtility getKeyWindow];
-    CGRect navigationBarRect = self.navigationController.navigationBar.frame;
-    CGRect targetFrame = CGRectMake(self.view.frame.size.width - 30, navigationBarRect.origin.y-navigationBarRect.size.height-24, 100, 80);
+    UIBarButtonItem *addButtonItem = self.navigationItem.rightBarButtonItems.firstObject;
+    UIView *addButton = addButtonItem.customView;
+    UIWindow *window = addButton.window ?: [RCKitUtility getKeyWindow];
+    CGRect targetFrame = [addButton convertRect:addButton.bounds toView:window];
     [KxMenu setTintColor:HEXCOLOR(0x000000)];
     [KxMenu setTitleFont:[UIFont systemFontOfSize:17]];
     [KxMenu showMenuInView:window
@@ -487,7 +503,21 @@
 
 - (void)showOpenClawAssistant {
     RCDOpenClawIntroViewController *vc = [[RCDOpenClawIntroViewController alloc] init];
-    [self.navigationController pushViewController:vc animated:YES];
+    [self showMenuViewController:vc];
+}
+
+- (void)showMenuViewController:(UIViewController *)viewController {
+    RCConversationContainerViewController *container =
+        [RCConversationContainerViewController containerForViewController:self];
+    // 菜单流程独立于列表导航栈，避免单栏进入后展开时被限制在左栏。
+    if (container) {
+        RCDConversationActionNavigationController *navigation =
+            [[RCDConversationActionNavigationController alloc] initWithRootViewController:viewController
+                                                                   conversationContainer:container];
+        [container presentViewController:navigation animated:YES completion:nil];
+    } else {
+        [self.navigationController pushViewController:viewController animated:YES];
+    }
 }
 
 - (void)gotoNextConversation {
@@ -638,12 +668,12 @@
         RCDContactSelectedTableViewController *contactSelectedVC =
             [[RCDContactSelectedTableViewController alloc] initWithTitle:RCDLocalizedString(@"select_contact")
                                                isAllowsMultipleSelection:NO];
-        [self.navigationController pushViewController:contactSelectedVC animated:YES];
+        [self showMenuViewController:contactSelectedVC];
     } else {
         RCNDContactViewModel *vm = [RCNDContactViewModel new];
 //        vm.forwardDelegate = self;
         RCNDContactViewController *contactSelectedVC = [[RCNDContactViewController alloc] initWithViewModel:vm];
-        [self.navigationController pushViewController:contactSelectedVC animated:YES];
+        [self showMenuViewController:contactSelectedVC];
 
     }
  
@@ -653,12 +683,23 @@
 //    
 //}
 - (void)pushChatVC:(RCConversationModel *)model {
+    RCConversationContainerViewController *container =
+        [RCConversationContainerViewController containerForViewController:self];
+    if (container) {
+        [container showConversationModel:model animated:YES];
+    } else {
+        [self showConversationViewController:[self conversationViewControllerForModel:model] animated:YES];
+    }
+}
+
+- (RCConversationViewController *)conversationViewControllerForModel:(RCConversationModel *)model {
     NSUserDefaults *userDefault = [NSUserDefaults standardUserDefaults];
     BOOL enable = [[userDefault valueForKey:RCDDebugDisableSystemEmoji] boolValue];
     
     RCDChatViewController *chatVC = [[RCDChatViewController alloc] init];
     chatVC.conversationType = model.conversationType;
     chatVC.targetId = model.targetId;
+    chatVC.channelId = model.channelId;
     chatVC.title = model.conversationTitle;
     if (model.conversationModelType == RC_CONVERSATION_MODEL_TYPE_NORMAL) {
         chatVC.unReadMessage = model.unreadMessageCount;
@@ -676,7 +717,7 @@
     }
 
     chatVC.disableSystemEmoji = enable;
-    [self.navigationController pushViewController:chatVC animated:YES];
+    return chatVC;
 }
 
 /**
@@ -689,7 +730,7 @@
         [[RCDContactSelectedTableViewController alloc] initWithTitle:RCDLocalizedString(@"select_contact")
                                            isAllowsMultipleSelection:YES];
     contactSelectedVC.groupOptionType = RCDContactSelectedGroupOptionTypeCreate;
-    [self.navigationController pushViewController:contactSelectedVC animated:YES];
+    [self showMenuViewController:contactSelectedVC];
 }
 
 /**
@@ -700,7 +741,7 @@
 - (void)pushAddFriend:(id)sender {
     
     RCDAddFriendListViewController *addFriendListVC = [[RCDAddFriendListViewController alloc] init];
-    [self.navigationController pushViewController:addFriendListVC animated:YES];
+    [self showMenuViewController:addFriendListVC];
 }
 
 - (void)pushAddressBook {
@@ -710,7 +751,7 @@
 
 - (void)pushToQRScan {
     RCDScanQRCodeController *qrcodeVC = [[RCDScanQRCodeController alloc] init];
-    [self.navigationController pushViewController:qrcodeVC animated:YES];
+    [self showMenuViewController:qrcodeVC];
 }
 
 - (void)setTabBarStyle {
@@ -743,6 +784,11 @@
 
 - (void)setNaviItem {
     RCDUIBarButtonItem *rightBtn = [[RCDUIBarButtonItem alloc] initContainImage:[UIImage imageNamed:@"add"] target:self action:@selector(showMenu)];
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        rightBtn.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
+    }
+#endif
     self.navigationItem.rightBarButtonItems = @[ rightBtn ];
     self.navigationItem.title = RCDLocalizedString(@"Messages");
 }

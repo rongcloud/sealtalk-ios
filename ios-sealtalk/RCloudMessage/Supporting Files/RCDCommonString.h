@@ -80,6 +80,7 @@
 #define RCDDebugHideSenderName @"RCDDebugHideSenderName"
 #define RCDDebugDisableEditMessageKey @"RCDDebugDisableEditMessageKey"
 #define RCDDebugEnableQuoteV2Key @"RCDDebugEnableQuoteV2Key"
+#define RCDDebugEnableThreadMessageKey @"RCDDebugEnableThreadMessageKey"
 #define RCDDebugQuoteMessageTypeWhiteListKey @"RCDDebugQuoteMessageTypeWhiteListKey"
 #define RCDDebugEnableContactCardReferenceKey @"RCDDebugEnableContactCardReferenceKey"
 #define RCDDebugEnableMessageReactionKey @"RCDDebugEnableMessageReactionKey"

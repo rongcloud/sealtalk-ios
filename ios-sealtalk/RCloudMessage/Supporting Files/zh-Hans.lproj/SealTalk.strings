@@ -133,7 +133,12 @@
 "logining"="登录中...";
 "mobile_number_error"="手机号错误！";
 "Login_fail"="登录失败";
-"accout_kicked"="您的帐号在别的设备上登录，您被迫下线！";
+"accout_kicked"="检测到你的账号已在其他设备登录，为保护账号安全，当前设备已退出登录。";
+"connection_login_failed"="登录失败，请联系管理员";
+"connection_timeout"="登录请求未能及时完成。请检查网络连接后重试。";
+"connection_retry"="重试";
+"connection_session_invalid"="你的登录凭证已失效，当前连接已断开。请重新登录后继续使用。";
+"connection_account_banned"="你的账号因违反平台使用规则，已被限制使用，当前连接已断开。如有疑问，请联系管理员。";
 "please_type_demo_server"="请输入demo服务器地址";
 "please_type_navigation_server"="请输入导航服务器地址";
 "please_type_file_server_address"="请输入文件服务器地址";
@@ -253,7 +258,7 @@
 "SDK_version"="SDK 版本";
 "Login_is_invalid_please_login_again"="登录失效，请重新登录。";
 "i_know"="知道了";
-"Your_account_has_been_banned"="您的帐号被封禁";
+"Your_account_has_been_banned"="你的账号因违反平台使用规则，已被限制使用，当前连接已断开。如有疑问，请联系管理员。";
 "Your_account_has_been_logout"="您的帐号已销户";
 "picture"="[图片]";
 "voice"="[语音]";

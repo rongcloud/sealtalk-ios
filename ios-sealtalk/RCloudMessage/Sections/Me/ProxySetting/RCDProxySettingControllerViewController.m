@@ -11,7 +11,9 @@
 #import "UIView+MBProgressHUD.h"
 #import "RCDUIBarButtonItem.h"
 #import <RongIMLibCore/RongIMLibCore.h>
+#if !TARGET_OS_SIMULATOR
 #import <RongRTCLib/RongRTCLib.h>
+#endif
 
 #define proxy_setting @"proxy_userdefault_setting"
 #define proxy_host @"proxy_host"
@@ -407,6 +409,9 @@
 }
 
 + (RCRTCProxy *)currentAPPSettingRTCProxy {
+#if TARGET_OS_SIMULATOR
+    return nil;
+#else
     RCIMProxy *currentIMProxy = [self currentAPPSettingIMProxy];
     RCRTCProxy *rtcProxy = nil;
     if (currentIMProxy && [currentIMProxy isValid]) {
@@ -417,6 +422,7 @@
         rtcProxy.password = currentIMProxy.password;
     }
     return rtcProxy;
+#endif
 }
 
 @end

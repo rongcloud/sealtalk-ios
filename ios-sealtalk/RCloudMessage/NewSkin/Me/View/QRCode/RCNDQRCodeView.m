@@ -41,8 +41,9 @@
           [self.headerView.heightAnchor constraintEqualToConstant:100],
           
           [self.qrImageView.widthAnchor constraintEqualToAnchor:self.qrImageView.heightAnchor],
-          [self.qrImageView.leadingAnchor constraintEqualToAnchor:self.headerView.leadingAnchor],
-          [self.qrImageView.trailingAnchor constraintEqualToAnchor:self.headerView.trailingAnchor],
+          [self.qrImageView.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.headerView.leadingAnchor],
+          [self.qrImageView.trailingAnchor constraintLessThanOrEqualToAnchor:self.headerView.trailingAnchor],
+          [self.qrImageView.centerXAnchor constraintEqualToAnchor:self.headerView.centerXAnchor],
           [self.qrImageView.topAnchor constraintEqualToAnchor:self.headerView.bottomAnchor constant:4],
 
           [self.tipsLabel.centerXAnchor constraintEqualToAnchor:self.headerView.centerXAnchor],
@@ -50,8 +51,17 @@
           [self.tipsLabel.bottomAnchor constraintEqualToAnchor:self.infoContainerView.bottomAnchor constant:-20],
           [self.bottomStackView.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
           [self.bottomStackView.topAnchor constraintEqualToAnchor:self.infoContainerView.bottomAnchor constant:20],
+          [self.bottomStackView.bottomAnchor constraintLessThanOrEqualToAnchor:self.safeAreaLayoutGuide.bottomAnchor],
 
       ]];
+    NSLayoutConstraint *qrWidthConstraint =
+        [self.qrImageView.widthAnchor constraintEqualToAnchor:self.headerView.widthAnchor];
+    qrWidthConstraint.priority = UILayoutPriorityDefaultHigh;
+    qrWidthConstraint.active = YES;
+    [self.qrImageView setContentCompressionResistancePriority:UILayoutPriorityDefaultHigh - 2
+                                                     forAxis:UILayoutConstraintAxisHorizontal];
+    [self.qrImageView setContentCompressionResistancePriority:UILayoutPriorityDefaultHigh - 2
+                                                     forAxis:UILayoutConstraintAxisVertical];
 }
 
 - (UIView *)createLineView {

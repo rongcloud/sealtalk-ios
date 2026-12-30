@@ -118,15 +118,26 @@
     if (self.willForwardMessageBlock) {
         self.willForwardMessageBlock(type, targetId);
     } else {
-        [[RCIM sharedRCIM] sendMessage:type
-            targetId:targetId
-            content:message.content
-            pushContent:nil
-            pushData:nil
-            success:^(long messageId) {
+        RCMessageContent *content = message.content;
+        if ([content isKindOfClass:RCImageV2Message.class]) {
+            NSMutableArray *uploaded = [NSMutableArray array];
+            for (RCImageInfo *image in ((RCImageV2Message *)content).images) {
+                if (image.remoteUrl.length) {
+                    [uploaded addObject:image];
+                }
             }
-            error:^(RCErrorCode nErrorCode, long messageId){
-            }];
+            content = [RCImageV2Message messageWithImages:uploaded];
+        }
+        [[RCIM sharedRCIM]
+            sendMessage:type
+               targetId:targetId
+                content:content
+            pushContent:nil
+               pushData:nil
+                success:^(long messageId) {
+                }
+                  error:^(RCErrorCode nErrorCode, long messageId){
+                  }];
         [NSThread sleepForTimeInterval:0.4];
     }
 }
@@ -215,21 +226,14 @@
     static NSArray *whiteList = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        whiteList = @[
-            RCTextMessageTypeIdentifier,
-            @"RC:ImgTextMsg",
-            @"RC:StkMsg",
-            @"RC:CardMsg",
-            @"RC:LBSMsg",
-            RCSightMessageTypeIdentifier,
-            RCImageMessageTypeIdentifier,
-            RCFileMessageTypeIdentifier,
-            RCCombineMessageTypeIdentifier,
-            RCHQVoiceMessageTypeIdentifier,
-            RCVoiceMessageTypeIdentifier,
-            RCGIFMessageTypeIdentifier,
-            @"RC:VCSummary"
-        ];
+      whiteList = @[
+          RCTextMessageTypeIdentifier, @"RC:ImgTextMsg", @"RC:StkMsg",
+          @"RC:CardMsg", @"RC:LBSMsg", RCSightMessageTypeIdentifier,
+          RCImageMessageTypeIdentifier, RCImageV2MessageTypeIdentifier,
+          RCFileMessageTypeIdentifier, RCCombineMessageTypeIdentifier,
+          RCHQVoiceMessageTypeIdentifier, RCVoiceMessageTypeIdentifier,
+          RCGIFMessageTypeIdentifier, @"RC:VCSummary"
+      ];
     });
     return whiteList;
 }

@@ -15,7 +15,6 @@ typedef enum : NSUInteger {
 } ClassRoomAlertViewActionTag;
 
 #define AWidth 320
-#define AHeight 134
 
 @interface NormalAlertView ()
 
@@ -78,7 +77,7 @@ typedef enum : NSUInteger {
                 rightTitle:(NSString *)rightTitle
                     cancel:(ButtonBlock)cancel
                    confirm:(ButtonBlock)confirm {
-    NormalAlertView *alertView = [[NormalAlertView alloc] initWithFrame:[UIScreen mainScreen].bounds];
+    NormalAlertView *alertView = [[NormalAlertView alloc] initWithFrame:CGRectZero];
     alertView.backgroundColor = [RCDUtilities generateDynamicColor:[HEXCOLOR(0x000000) colorWithAlphaComponent:0.5]
                                                          darkColor:[HEXCOLOR(0x6a6a6a) colorWithAlphaComponent:0.6]];
     alertView.title = title;
@@ -94,7 +93,10 @@ typedef enum : NSUInteger {
 }
 
 - (void)showAlertView {
-    [[UIApplication sharedApplication].keyWindow addSubview:self];
+    UIWindow *window = [UIApplication sharedApplication].keyWindow;
+    self.frame = window.bounds;
+    self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [window addSubview:self];
 }
 
 - (void)dismissAlertView {
@@ -102,9 +104,7 @@ typedef enum : NSUInteger {
 }
 
 - (void)addSubviews {
-    CGRect rect = CGRectMake(([UIScreen mainScreen].bounds.size.width - AWidth) / 2,
-                             ([UIScreen mainScreen].bounds.size.height - AHeight) / 2, AWidth, AHeight);
-    UIView *contentView = [[UIView alloc] initWithFrame:rect];
+    UIView *contentView = [[UIView alloc] init];
     contentView.backgroundColor = [RCDUtilities generateDynamicColor:HEXCOLOR(0xffffff)
                                                            darkColor:[HEXCOLOR(0x000000) colorWithAlphaComponent:0.8]];
     contentView.layer.cornerRadius = 8;
@@ -117,7 +117,16 @@ typedef enum : NSUInteger {
     [contentView addSubview:self.downgradeButton];
     [contentView addSubview:self.horizontalLine];
     [contentView addSubview:self.verticalLine];
-    CGSize size = contentView.bounds.size;
+    UILayoutGuide *safeArea = self.safeAreaLayoutGuide;
+    [contentView mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.width.equalTo(@AWidth).priorityHigh();
+        make.bottom.equalTo(self.infoLabel.mas_bottom).offset(54);
+    }];
+    [NSLayoutConstraint activateConstraints:@[
+        [contentView.centerXAnchor constraintEqualToAnchor:safeArea.centerXAnchor],
+        [contentView.centerYAnchor constraintEqualToAnchor:safeArea.centerYAnchor],
+        [contentView.widthAnchor constraintLessThanOrEqualToAnchor:safeArea.widthAnchor constant:-26]
+    ]];
     if (self.title.length > 0) {
         [self.titleLabel mas_makeConstraints:^(MASConstraintMaker *make) {
             make.top.equalTo(contentView.mas_top).offset(15);
@@ -160,13 +169,13 @@ typedef enum : NSUInteger {
             make.left.equalTo(contentView.mas_left).offset(0);
             make.bottom.equalTo(contentView.mas_bottom).offset(0);
             make.height.equalTo(@43);
-            make.width.equalTo(@(size.width / 2));
+            make.width.equalTo(contentView).multipliedBy(0.5);
         }];
         [self.downgradeButton mas_makeConstraints:^(MASConstraintMaker *make) {
             make.left.equalTo(self.cancelButton.mas_right).offset(0);
             make.bottom.equalTo(contentView.mas_bottom).offset(0);
             make.height.equalTo(@43);
-            make.width.equalTo(@(size.width / 2));
+            make.width.equalTo(contentView).multipliedBy(0.5);
         }];
 
         [self.verticalLine mas_makeConstraints:^(MASConstraintMaker *make) {
@@ -183,11 +192,6 @@ typedef enum : NSUInteger {
             make.width.equalTo(contentView);
         }];
     }
-    [contentView updateConstraintsIfNeeded];
-    [contentView layoutIfNeeded];
-    rect.size.height = CGRectGetMaxY(self.infoLabel.frame) + 44 + 10;
-    rect.origin.y = ([UIScreen mainScreen].bounds.size.height - rect.size.height) / 2;
-    contentView.frame = rect;
 }
 
 - (void)buttonAction:(UIButton *)button {

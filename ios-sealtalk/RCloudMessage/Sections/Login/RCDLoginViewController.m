@@ -36,7 +36,9 @@
 #import "RCDHTTPUtility.h"
 #import "RCDFraudPreventionManager.h"
 #import "RCDAlertBuilder.h"
+#if !TARGET_OS_SIMULATOR
 #import <RongRTCLib/RongRTCLib.h>
+#endif
 #import "UIView+MBProgressHUD.h"
 #define UserTextFieldTag 1000
 
@@ -147,10 +149,12 @@
         // improxy 为nil，取消代理
         BOOL success = [[RCCoreClient sharedCoreClient] setProxy:improxy];
         if (success) {
+#if !TARGET_OS_SIMULATOR
             RCRTCConfig *config = [[RCRTCConfig alloc] init];
             RCRTCProxy *rtcproxy = [RCDProxySettingControllerViewController currentAPPSettingRTCProxy];
             config.proxy = rtcproxy;
             [[RCRTCEngine sharedInstance] initWithConfig:config];
+#endif
             
             // setProxy 的地方，也要及时更新全局配置 SDWebImage， 允许使用代理模式加载图片
             [RCDHTTPUtility configProxySDWebImage];
@@ -381,6 +385,7 @@
 
 //数美提供的设备有问题退出登录
 - (void)logoutWithFraudPrevention{
+    [(AppDelegate *)UIApplication.sharedApplication.delegate stopIMRecovery];
     [UIApplication sharedApplication].applicationIconBadgeNumber = 0;
     [DEFAULTS removeObjectForKey:RCDIMTokenKey];
     [DEFAULTS synchronize];

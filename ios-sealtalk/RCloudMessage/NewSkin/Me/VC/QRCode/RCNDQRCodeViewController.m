@@ -39,7 +39,7 @@
 
 - (UIImage *)captureCurrentView:(UIView *)view {
     CGRect frame = view.frame;
-    UIGraphicsBeginImageContextWithOptions(frame.size, NO, [UIScreen mainScreen].scale);
+    UIGraphicsBeginImageContextWithOptions(frame.size, NO, self.traitCollection.displayScale);
     CGContextRef contextRef = UIGraphicsGetCurrentContext();
     [view.layer renderInContext:contextRef];
     UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
@@ -75,8 +75,11 @@
 
 - (void)shareToIM {
     UIImage *image = [self captureCurrentView:self.qrView.infoContainerView];
-    RCImageMessage *msg = [RCImageMessage messageWithImage:image];
-    msg.full = YES;
+    RCMediaMessageContent *msg = [RCDUtilities imageMessageWithImage:image
+                                                            original:YES];
+    if (!msg) {
+        return;
+    }
     RCMessage *message = [[RCMessage alloc] initWithType:1
                                                 targetId:[RCIM sharedRCIM].currentUserInfo.userId
                                                direction:(MessageDirection_SEND)
@@ -84,21 +87,24 @@
                                                  content:msg];
     [[RCDForwardManager sharedInstance]
         setWillForwardMessageBlock:^(RCConversationType type, NSString *_Nonnull targetId) {
-            [[RCIM sharedRCIM] sendMediaMessage:type
-                targetId:targetId
-                content:msg
+            RCMessage *sendMessage = [[RCMessage alloc] initWithType:type
+                                                             targetId:targetId
+                                                            direction:MessageDirection_SEND
+                                                             content:msg];
+            [[RCIM sharedRCIM] sendMediaMessage:sendMessage
                 pushContent:nil
                 pushData:nil
-                progress:^(int progress, long messageId) {
+                attached:nil
+                progress:^(int progress, RCMessage *progressMessage) {
 
                 }
-                success:^(long messageId) {
+                successBlock:^(RCMessage *successMessage) {
 
                 }
-                error:^(RCErrorCode errorCode, long messageId) {
+                errorBlock:^(RCErrorCode errorCode, RCMessage *errorMessage) {
 
                 }
-                cancel:^(long messageId){
+                cancel:^(RCMessage *cancelMessage){
 
                 }];
         }];

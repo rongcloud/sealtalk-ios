@@ -18,6 +18,7 @@
 #import "RCDUtilities.h"
 #import "RCNDMainTabBarViewController.h"
 #import "RCUChatListViewController.h"
+#import <RongIMKit/RCConversationContainerViewController.h>
 
 @interface RCDPokeRemindController ()
 @property (nonatomic, strong) UIImageView *headerView;
@@ -81,12 +82,13 @@
             [navi popToRootViewControllerAnimated:NO];
         }
         tab.selectedIndex = 0;
-        UINavigationController *nav = tab.selectedViewController;
-       
-        if ([nav.viewControllers.firstObject isKindOfClass:[RCUChatListViewController class]]) {
-            RCUChatListViewController *list = (RCUChatListViewController *)nav.viewControllers.firstObject;
-            [list.navigationController pushViewController:chatVC animated:YES];
-        } else {
+        if ([tab.selectedViewController isKindOfClass:[RCConversationContainerViewController class]]) {
+            RCConversationContainerViewController *home = (RCConversationContainerViewController *)tab.selectedViewController;
+            [home presentConversationViewController:chatVC animated:YES];
+        } else if ([tab.selectedViewController isKindOfClass:[UINavigationController class]]) {
+            UINavigationController *home = (UINavigationController *)tab.selectedViewController;
+            [home popToRootViewControllerAnimated:NO];
+            [home pushViewController:chatVC animated:YES];
         }
     } else {
         UINavigationController *navi = [[UINavigationController alloc] initWithRootViewController:rootVC];

@@ -7,6 +7,7 @@
 //
 
 #import "RCDUtilities.h"
+#import "RCDCommonString.h"
 #import "DefaultPortraitView.h"
 #import "RCDFriendInfo.h"
 #import "pinyin.h"
@@ -16,7 +17,63 @@
 #import <RongIMKit/RongIMKit.h>
 #import <Photos/Photos.h>
 
+static NSString *const RCDQuoteWhiteListImageV2MigratedKey = @"RCDQuoteWhiteListImageV2Migrated";
+
 @implementation RCDUtilities
++ (NSArray<NSString *> *)quoteMessageTypeWhiteList {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    id saved = [defaults objectForKey:RCDDebugQuoteMessageTypeWhiteListKey];
+    if (![saved isKindOfClass:NSArray.class]) {
+        return [[RCKitMessageConf alloc] init].quoteMessageTypeWhiteList;
+    }
+    if ([defaults boolForKey:RCDQuoteWhiteListImageV2MigratedKey]) {
+        return [saved copy];
+    }
+    NSArray<NSArray<NSString *> *> *legacyDefaults = @[
+        @[@"RC:TxtMsg", @"RC:ImgMsg", @"RC:GIFMsg", @"RC:SightMsg", @"RC:VcMsg", @"RC:HQVCMsg", @"RC:FileMsg", @"RC:LBSMsg"],
+        @[@"RC:TxtMsg", @"RC:ImgMsg", @"RC:SightMsg", @"RC:VcMsg", @"RC:HQVCMsg", @"RC:FileMsg", @"RC:LBSMsg"],
+        @[@"RC:TxtMsg", @"RC:ImgMsg", @"RC:SightMsg", @"RC:VcMsg", @"RC:FileMsg", @"RC:LBSMsg"]
+    ];
+    NSSet *savedTypes = [NSSet setWithArray:saved];
+    for (NSArray<NSString *> *legacyDefault in legacyDefaults) {
+        if ([saved count] == legacyDefault.count && [savedTypes isEqualToSet:[NSSet setWithArray:legacyDefault]]) {
+            saved = [[RCKitMessageConf alloc] init].quoteMessageTypeWhiteList;
+            break;
+        }
+    }
+    [self saveQuoteMessageTypeWhiteList:saved];
+    return [saved copy];
+}
+
++ (void)saveQuoteMessageTypeWhiteList:(NSArray<NSString *> *)whiteList {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    [defaults setObject:whiteList forKey:RCDDebugQuoteMessageTypeWhiteListKey];
+    // 标记显式选择，避免取消“新图片”后被再次识别为旧版默认名单。
+    [defaults setBool:YES forKey:RCDQuoteWhiteListImageV2MigratedKey];
+}
+
++ (RCMediaMessageContent *)imageMessageWithImage:(UIImage *)image
+                                        original:(BOOL)original {
+    if ([[RCCoreClient sharedCoreClient] getAppSettings].isImageV2Enable) {
+        NSString *path = [NSTemporaryDirectory()
+            stringByAppendingPathComponent:
+                [NSString stringWithFormat:@"ImageV2_%@.jpg",
+                                           NSUUID.UUID.UUIDString]];
+        if (![UIImageJPEGRepresentation(image, 1)
+                writeToFile:path
+                    options:NSDataWritingAtomic
+                      error:nil]) {
+            return nil;
+        }
+        RCImageV2Config *config = [[RCImageV2Config alloc] init];
+        config.original = original;
+        return [RCImageV2Message messageWithImageURI:path config:config];
+    }
+    RCImageMessage *message = [RCImageMessage messageWithImage:image];
+    message.full = original;
+    return message;
+}
+
 + (UIImage *)imageNamed:(NSString *)name ofBundle:(NSString *)bundleName {
     UIImage *image = nil;
     NSString *image_name = [NSString stringWithFormat:@"%@.png", name];
@@ -565,6 +622,38 @@
     }];
 }
 
+
++ (void)savePhotosAlbumWithImageData:(NSData *)imageData authorizationStatusBlock:(nullable dispatch_block_t)authorizationStatusBlock resultBlock:(nullable void (^)(BOOL success))resultBlock {
+    PHAuthorizationStatus status = [PHPhotoLibrary authorizationStatus];
+    if (PHAuthorizationStatusRestricted == status || PHAuthorizationStatusDenied == status) {
+        if (authorizationStatusBlock) {
+            authorizationStatusBlock();
+        }
+        return;
+    }
+    if (!imageData.length) {
+        if (resultBlock) {
+            resultBlock(NO);
+        }
+        return;
+    }
+    [[PHPhotoLibrary sharedPhotoLibrary] performChanges:^{
+        PHAssetCreationRequest *request = [PHAssetCreationRequest creationRequestForAsset];
+        PHAssetResourceCreationOptions *options = nil;
+        const uint8_t *bytes = imageData.bytes;
+        if (imageData.length >= 12 && !memcmp(bytes, "RIFF", 4) && !memcmp(bytes + 8, "WEBP", 4)) {
+            options = [[PHAssetResourceCreationOptions alloc] init];
+            options.originalFilename = @"image.webp";
+        }
+        [request addResourceWithType:PHAssetResourceTypePhoto data:imageData options:options];
+    } completionHandler:^(BOOL success, NSError * _Nullable error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (resultBlock) {
+                resultBlock(success && error == nil);
+            }
+        });
+    }];
+}
 
 + (NSMutableDictionary *)sortedWithPinYinArray:(NSArray *)array
                                     usingBlock:(NSString * (^)(id obj, NSUInteger idx))block {

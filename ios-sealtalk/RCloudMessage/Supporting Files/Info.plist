@@ -21,7 +21,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>5.44.1 Dev</string>
+	<string>5.50.0 Dev</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleURLTypes</key>
@@ -54,7 +54,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>202610301624</string>
+	<string>202612300954</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSApplicationQueriesSchemes</key>
@@ -70,6 +70,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>请允许访问您的相机，这样可以拍摄视频或者照片发给好友，还可以与好友视频通话！</string>
+	<key>NSContactsUsageDescription</key>
+	<string>请允许 SealChat 获取您的通讯录，完成手机通讯录至服务器匹配朋友，SealChat 不会保存您的通讯录</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>请允许使用您的位置，这样可以发送地理位置信息给好友！</string>
 	<key>NSLocationAlwaysUsageDescription</key>
@@ -84,12 +86,27 @@
 	<string>请允许访问您的相册，这样可以保存照片到相册，也可以发送图片消息！</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>请允许访问您的麦克风，这样可以发送语音消息！</string>
-	<key>NSContactsUsageDescription</key>
-	<string>请允许 SealChat 获取您的通讯录，完成手机通讯录至服务器匹配朋友，SealChat 不会保存您的通讯录</string>
 	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
 	<true/>
 	<key>SealTalk Version</key>
-	<string>5.44.1</string>
+	<string>5.50.0</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>RCDSceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
@@ -105,7 +122,7 @@
 		<string>armv7</string>
 	</array>
 	<key>UIStatusBarHidden</key>
-	<true/>
+	<false/>
 	<key>UIStatusBarTintParameters</key>
 	<dict>
 		<key>UINavigationBar</key>

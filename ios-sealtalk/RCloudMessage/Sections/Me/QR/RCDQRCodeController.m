@@ -6,6 +6,7 @@
 //  Copyright © 2019 RongCloud. All rights reserved.
 //
 
+#import "RCDUtilities.h"
 #import "RCDQRCodeController.h"
 #import <Masonry/Masonry.h>
 #import <SDWebImage/UIImageView+WebCache.h>
@@ -107,8 +108,11 @@
 
 - (void)didShareSealTalkAction {
     UIImage *image = [self captureCurrentView:self.qrBgView];
-    RCImageMessage *msg = [RCImageMessage messageWithImage:image];
-    msg.full = YES;
+    RCMediaMessageContent *msg = [RCDUtilities imageMessageWithImage:image
+                                                            original:YES];
+    if (!msg) {
+        return;
+    }
     RCMessage *message = [[RCMessage alloc] initWithType:self.type
                                                 targetId:self.targetId
                                                direction:(MessageDirection_SEND)
@@ -116,21 +120,24 @@
                                                  content:msg];
     [[RCDForwardManager sharedInstance]
         setWillForwardMessageBlock:^(RCConversationType type, NSString *_Nonnull targetId) {
-            [[RCIM sharedRCIM] sendMediaMessage:type
-                targetId:targetId
-                content:msg
+            RCMessage *sendMessage = [[RCMessage alloc] initWithType:type
+                                                             targetId:targetId
+                                                            direction:MessageDirection_SEND
+                                                             content:msg];
+            [[RCIM sharedRCIM] sendMediaMessage:sendMessage
                 pushContent:nil
                 pushData:nil
-                progress:^(int progress, long messageId) {
+                attached:nil
+                progress:^(int progress, RCMessage *progressMessage) {
 
                 }
-                success:^(long messageId) {
+                successBlock:^(RCMessage *successMessage) {
 
                 }
-                error:^(RCErrorCode errorCode, long messageId) {
+                errorBlock:^(RCErrorCode errorCode, RCMessage *errorMessage) {
 
                 }
-                cancel:^(long messageId){
+                cancel:^(RCMessage *cancelMessage){
 
                 }];
         }];

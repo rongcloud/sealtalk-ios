@@ -133,7 +133,12 @@
 "logining"="Logging in...";
 "mobile_number_error"="Incorrect mobile number!";
 "Login_fail"="Login Failed";
-"accout_kicked"="Your account has been logged in on another device. You have been forced offline!";
+"accout_kicked"="We detected a login to your account on another device. To keep your account secure, we’ve logged you out on this device.";
+"connection_login_failed"="Unable to log in. Please contact your administrator.";
+"connection_timeout"="The login request timed out. Please check your network connection and try again.";
+"connection_retry"="Retry";
+"connection_session_invalid"="Your session is no longer valid, and you’ve been disconnected. Please log in again to continue.";
+"connection_account_banned"="Your account has been restricted for violating the platform’s rules, and your connection has been closed. If you have any questions, please contact your administrator.";
 "please_type_demo_server"="Please enter demo server address";
 "please_type_navigation_server"="Please enter navigation server address";
 "please_type_file_server_address"="Please enter file server address";
@@ -253,7 +258,7 @@
 "SDK_version"="SDK Version";
 "Login_is_invalid_please_login_again"="Login expired, please log in again.";
 "i_know"="Got it";
-"Your_account_has_been_banned"="Your account has been banned";
+"Your_account_has_been_banned"="Your account has been restricted for violating the platform’s rules, and your connection has been closed. If you have any questions, please contact your administrator.";
 "Your_account_has_been_logout"="Your account has been deleted";
 "picture"="[Picture]";
 "voice"="[Voice]";

@@ -8,6 +8,7 @@
 
 #import "RCNDLoginViewController.h"
 #import "RCNDLoginView.h"
+#import "RCDCommonString.h"
 #import "RCDLanguageManager.h"
 #import "RCNDCountryViewController.h"
 #import "RCNDDataCenterViewController.h"
@@ -109,6 +110,7 @@
     __weak typeof(self) weakSelf = self;
 
     RCNDCountryViewModel *vm = [[RCNDCountryViewModel alloc] initWithBlock:^(RCDCountry * _Nonnull country) {
+        [DEFAULTS setObject:[country getModelJson] forKey:RCDCurrentCountryKey];
         weakSelf.loginView.labelArea.text = country.countryName;
         weakSelf.loginView.labelCountryCode.text = [NSString stringWithFormat:@"+%@", country.phoneCode];
     }];

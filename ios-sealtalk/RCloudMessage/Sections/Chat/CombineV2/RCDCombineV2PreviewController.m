@@ -160,8 +160,11 @@
 }
 
 - (void)didReceiveRecallMessageNotification:(NSNotification *)notification {
+    if (![notification.object isKindOfClass:[NSNumber class]]) {
+        return;
+    }
+    long recalledMsgId = [notification.object longValue];
     dispatch_async(dispatch_get_main_queue(), ^{
-        long recalledMsgId = [notification.object longValue];
         //产品需求：当前正在查看的图片被撤回，dismiss 预览页面，否则不做处理
         if (recalledMsgId == self.messageModel.messageId) {
             UIViewController *currentVC = [self rc_findTopViewController:self];
@@ -319,9 +322,13 @@
         message.conversationType = combineMsg.conversationType;
         NSDictionary *json = dic[@"content"];
         if (json) {
+            if ([message.objectName isEqualToString:RCImageV2MessageTypeIdentifier]) {
+                json = [self rc_imageV2ContentWithCachedPaths:json];
+            }
             NSData *msgData = [NSJSONSerialization dataWithJSONObject:json options:kNilOptions error:nil];
             RCMessageContent *content = [self rc_getMessageContent:message.objectName jsonData:msgData];
-            if ([content isKindOfClass:[RCMediaMessageContent class]]) {
+            if ([content isKindOfClass:[RCMediaMessageContent class]] &&
+                ![content isKindOfClass:RCImageV2Message.class]) {
                 RCMediaMessageContent *mediaContent = (RCMediaMessageContent *)content;
                 mediaContent.localPath = [RCUtilities getCorrectedFilePath:[RCFileUtility getFileLocalPath:mediaContent.remoteUrl]];
             }
@@ -337,6 +344,33 @@
         [tempList addObject:model];
     }
     return tempList;
+}
+
+- (NSDictionary *)rc_imageV2ContentWithCachedPaths:(NSDictionary *)content {
+    if (![content isKindOfClass:NSDictionary.class] ||
+        ![content[@"images"] isKindOfClass:NSArray.class]) {
+        return content;
+    }
+    NSMutableArray *images = [NSMutableArray array];
+    for (id entry in content[@"images"]) {
+        if (![entry isKindOfClass:NSDictionary.class]) {
+            [images addObject:entry];
+            continue;
+        }
+        NSMutableDictionary *image = [entry mutableCopy];
+        NSString *url = image[@"remoteUrl"];
+        if ([url isKindOfClass:NSString.class] && url.length) {
+            NSString *path = [RCUtilities getCorrectedFilePath:[RCFileUtility getFileLocalPath:url]];
+            if (path.length &&
+                [[[NSFileManager defaultManager] attributesOfItemAtPath:path error:nil] fileSize] > 0) {
+                image[@"localPath"] = path;
+            }
+        }
+        [images addObject:image];
+    }
+    NSMutableDictionary *result = [content mutableCopy];
+    result[@"images"] = images;
+    return result;
 }
 
 - (void)rc_figureOutAllConversationDataRepository {
@@ -378,11 +412,14 @@
     Class contentClass;
     if ([objectName isEqualToString:[RCTextMessage getObjectName]]) {
         contentClass = RCTextMessage.class;
+    } else if ([objectName isEqualToString:[RCImageV2Message getObjectName]]) {
+        contentClass = RCImageV2Message.class;
     } else if ([objectName isEqualToString:[RCImageMessage getObjectName]]) {
         contentClass = RCImageMessage.class;
     } else if ([objectName isEqualToString:[RCSightMessage getObjectName]]) {
         contentClass = RCSightMessage.class;
-    } else if ([objectName isEqualToString:[RCReferenceMessage getObjectName]]) {
+    } else if ([objectName
+                   isEqualToString:[RCReferenceMessage getObjectName]]) {
         contentClass = RCReferenceMessage.class;
     } else if ([objectName isEqualToString:[RCVoiceMessage getObjectName]]) {
         contentClass = RCVoiceMessage.class;
@@ -390,17 +427,21 @@
         contentClass = RCHQVoiceMessage.class;
     } else if ([objectName isEqualToString:[RCCombineMessage getObjectName]]) {
         contentClass = RCCombineMessage.class;
-    } else if ([objectName isEqualToString:[RCCombineV2Message getObjectName]]) {
+    } else if ([objectName
+                   isEqualToString:[RCCombineV2Message getObjectName]]) {
         contentClass = RCCombineV2Message.class;
     } else if ([objectName isEqualToString:[RCGIFMessage getObjectName]]) {
         contentClass = RCGIFMessage.class;
     } else if ([objectName isEqualToString:[RCLocationMessage getObjectName]]) {
         contentClass = RCLocationMessage.class;
-    } else if ([objectName isEqualToString:[RCContactCardMessage getObjectName]]) {
+    } else if ([objectName
+                   isEqualToString:[RCContactCardMessage getObjectName]]) {
         contentClass = RCContactCardMessage.class;
-    } else if ([objectName isEqualToString:[RCRichContentMessage getObjectName]]) {
+    } else if ([objectName
+                   isEqualToString:[RCRichContentMessage getObjectName]]) {
         contentClass = RCContactCardMessage.class;
-    } else if ([objectName isEqualToString:[RCRichContentMessage getObjectName]]) {
+    } else if ([objectName
+                   isEqualToString:[RCRichContentMessage getObjectName]]) {
         contentClass = RCContactCardMessage.class;
     } else if ([objectName isEqualToString:[RCFileMessage getObjectName]]) {
         contentClass = RCFileMessage.class;

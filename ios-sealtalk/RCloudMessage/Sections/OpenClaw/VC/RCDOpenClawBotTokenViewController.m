@@ -55,8 +55,12 @@
 }
 
 - (void)buildContent {
+    NSLayoutXAxisAnchor *leadingAnchor = self.view.leadingAnchor;
+    NSLayoutXAxisAnchor *trailingAnchor = self.view.trailingAnchor;
     NSLayoutYAxisAnchor *topAnchor = self.topLayoutGuide.bottomAnchor;
     if (@available(iOS 11.0, *)) {
+        leadingAnchor = self.view.safeAreaLayoutGuide.leadingAnchor;
+        trailingAnchor = self.view.safeAreaLayoutGuide.trailingAnchor;
         topAnchor = self.view.safeAreaLayoutGuide.topAnchor;
     }
 
@@ -72,18 +76,18 @@
 
     [NSLayoutConstraint activateConstraints:@[
         [self.avatarView.topAnchor constraintEqualToAnchor:topAnchor constant:16],
-        [self.avatarView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [self.avatarView.leadingAnchor constraintEqualToAnchor:leadingAnchor constant:16],
         [self.avatarView.widthAnchor constraintEqualToConstant:60],
         [self.avatarView.heightAnchor constraintEqualToConstant:60],
 
         [self.nameLabel.centerYAnchor constraintEqualToAnchor:self.avatarView.centerYAnchor],
         [self.nameLabel.leadingAnchor constraintEqualToAnchor:self.avatarView.trailingAnchor constant:20],
-        [self.nameLabel.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [self.nameLabel.trailingAnchor constraintEqualToAnchor:trailingAnchor constant:-16],
         [self.nameLabel.heightAnchor constraintEqualToConstant:31],
 
         [self.tokenContainer.topAnchor constraintEqualToAnchor:self.avatarView.bottomAnchor constant:40],
-        [self.tokenContainer.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
-        [self.tokenContainer.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [self.tokenContainer.leadingAnchor constraintEqualToAnchor:leadingAnchor constant:16],
+        [self.tokenContainer.trailingAnchor constraintEqualToAnchor:trailingAnchor constant:-16],
         [self.tokenContainer.heightAnchor constraintEqualToConstant:54],
 
         [self.tokenTitleLabel.leadingAnchor constraintEqualToAnchor:self.tokenContainer.leadingAnchor constant:17],

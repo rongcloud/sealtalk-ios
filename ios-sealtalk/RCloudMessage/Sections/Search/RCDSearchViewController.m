@@ -57,13 +57,25 @@
     [self.navigationController.navigationBar setShadowImage:[UIImage new]];
 }
 
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    self.resultTableView.frame = self.view.bounds;
+    if (_emptyLabel) {
+        CGRect frame = _emptyLabel.frame;
+        frame.size.width = MAX(0, CGRectGetWidth(self.resultTableView.bounds) - 20);
+        frame.size.height = [self labelAdaptive:_emptyLabel.text ?: @""];
+        _emptyLabel.frame = frame;
+    }
+}
+
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
 }
 
 - (void)loadSearchView {
-    self.searchView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, RCDScreenWidth, 44)];
+    self.searchView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, CGRectGetWidth(self.view.bounds), 44)];
 
+    self.searchView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [self.view addSubview:self.resultTableView];
     [self.searchView addSubview:self.searchBar];
 
@@ -349,6 +361,7 @@
             frame = CGRectMake(63, 0, self.searchView.frame.size.width - 75, 44);
         }
         _searchBar = [[RCDSearchBar alloc] initWithFrame:frame];
+        _searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
         _searchBar.delegate = self;
         _searchBar.tintColor = [UIColor blueColor];
         [_searchBar becomeFirstResponder];
@@ -364,6 +377,8 @@
         }
         _cancelButton = [[UIButton alloc]
             initWithFrame:frame];
+        _cancelButton.autoresizingMask = [RCDSemanticContext isRTL]
+            ? UIViewAutoresizingFlexibleRightMargin : UIViewAutoresizingFlexibleLeftMargin;
         [_cancelButton setTitle:RCDLocalizedString(@"cancel") forState:UIControlStateNormal];
         [_cancelButton setTitleColor:HEXCOLOR(0x0099ff) forState:UIControlStateNormal];
         _cancelButton.titleLabel.font = [UIFont systemFontOfSize:18.];

@@ -18,7 +18,7 @@
 #import "NormalAlertView.h"
 #import "RCDUltraGroupManager.h"
 @interface RCDCreateGroupViewController () <UITextFieldDelegate, UIImagePickerControllerDelegate,
-                                            UINavigationControllerDelegate>
+                                            UINavigationControllerDelegate, UIGestureRecognizerDelegate>
 @property (nonatomic, strong) UIView *headBgView;
 @property (nonatomic, strong) UIImageView *portraitImageView;
 @property (nonatomic, strong) UIButton *editPortraitImageButton;
@@ -27,6 +27,9 @@
 @property (nonatomic, strong) UIButton *createButton;
 @property (nonatomic, strong) NSData *imageData;
 @property (nonatomic, assign) BOOL privateChannel;
+@property (nonatomic, strong) MASConstraint *headerTopConstraint;
+@property (nonatomic, strong) NSValue *keyboardScreenFrame;
+@property (nonatomic, assign) CGFloat keyboardOffset;
 @end
 
 @implementation RCDCreateGroupViewController
@@ -41,6 +44,20 @@
 - (void)dealloc {
     NSLog(@"%s", __func__);
     [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self updateKeyboardOffset];
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
+    for (UIView *view = touch.view; view && view != self.view; view = view.superview) {
+        if ([view isKindOfClass:UIControl.class]) {
+            return NO;
+        }
+    }
+    return YES;
 }
 #pragma mark - UITextFieldDelegate
 - (BOOL)textFieldShouldReturn:(UITextField *)textField {
@@ -65,35 +82,36 @@
 }
 
 #pragma mark - Notification action
-- (void)keyboardWillShow:(NSNotification *)notification {
-    CGRect keyboardBounds = [notification.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
-    UIViewAnimationCurve curve =
-        [[notification.userInfo objectForKey:UIKeyboardAnimationCurveUserInfoKey] integerValue];
-    [UIView animateWithDuration:0.5
-                     animations:^{
-                         [UIView setAnimationCurve:curve];
-                         CGRect originalFrame = [UIScreen mainScreen].bounds;
-                         if ([self.groupName isFirstResponder] &&
-                             CGRectGetMaxY(self.groupName.frame) + [self getNaviAndStatusHeight] >
-                                 keyboardBounds.origin.y) {
-                             originalFrame.origin.y =
-                                 originalFrame.origin.y - (CGRectGetMaxY(self.groupName.frame) +
-                                                           [self getNaviAndStatusHeight] - keyboardBounds.origin.y);
-                             self.view.frame = originalFrame;
-                         }
-                         [UIView commitAnimations];
-                     }];
+- (void)keyboardFrameWillChange:(NSNotification *)notification {
+    self.keyboardScreenFrame = [notification.name isEqualToString:UIKeyboardWillHideNotification]
+        ? nil : notification.userInfo[UIKeyboardFrameEndUserInfoKey];
+    NSTimeInterval duration = [notification.userInfo[UIKeyboardAnimationDurationUserInfoKey] doubleValue];
+    UIViewAnimationOptions options =
+        [notification.userInfo[UIKeyboardAnimationCurveUserInfoKey] unsignedIntegerValue] << 16;
+    [UIView animateWithDuration:duration delay:0 options:options | UIViewAnimationOptionBeginFromCurrentState animations:^{
+        [self updateKeyboardOffset];
+        [self.view layoutIfNeeded];
+    } completion:nil];
 }
 
-- (void)keyboardWillHide:(NSNotification *)notification {
-    [UIView animateWithDuration:0.5
-                     animations:^{
-                         [UIView setAnimationCurve:0];
-                         CGRect originalFrame = self.view.frame;
-                         originalFrame.origin.y = [self getNaviAndStatusHeight];
-                         self.view.frame = originalFrame;
-                         [UIView commitAnimations];
-                     }];
+- (void)updateKeyboardOffset {
+    CGFloat offset = 0;
+    if (self.keyboardScreenFrame && self.groupName.isFirstResponder && self.view.window) {
+        CGRect keyboardFrame = [self.view convertRect:self.keyboardScreenFrame.CGRectValue
+                                 fromCoordinateSpace:self.view.window.screen.coordinateSpace];
+        CGRect nameFrame = self.groupName.frame;
+        nameFrame.origin.y += self.keyboardOffset;
+        if (CGRectIntersectsRect(self.view.bounds, keyboardFrame) &&
+            CGRectGetMinX(nameFrame) < CGRectGetMaxX(keyboardFrame) &&
+            CGRectGetMaxX(nameFrame) > CGRectGetMinX(keyboardFrame) &&
+            CGRectGetMaxY(nameFrame) > CGRectGetMinY(keyboardFrame)) {
+            offset = CGRectGetMaxY(nameFrame) - CGRectGetMinY(keyboardFrame);
+        }
+    }
+    if (fabs(offset - self.keyboardOffset) > 0.5) {
+        self.keyboardOffset = offset;
+        [self.headerTopConstraint setOffset:-offset];
+    }
 }
 
 #pragma mark - target action
@@ -117,6 +135,7 @@
     //给整个view添加手势，隐藏键盘
     UITapGestureRecognizer *resetBottomTapGesture =
         [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(hideKeyboard:)];
+    resetBottomTapGesture.delegate = self;
     [self.view addGestureRecognizer:resetBottomTapGesture];
     self.infoLabel.accessibilityLabel = @"infoLabel";
     [self.view addSubview:self.infoLabel];
@@ -127,7 +146,8 @@
         [self.headBgView addSubview:self.portraitImageView];
         [self.headBgView addSubview:self.editPortraitImageButton];
         [self.headBgView mas_makeConstraints:^(MASConstraintMaker *make) {
-            make.top.leading.trailing.equalTo(self.view);
+            self.headerTopConstraint = make.top.equalTo(self.view);
+            make.leading.trailing.equalTo(self.view);
             make.height.offset(102);
         }];
         [self.portraitImageView mas_makeConstraints:^(MASConstraintMaker *make) {
@@ -142,7 +162,8 @@
         }];
     }else{
         [self.headBgView mas_makeConstraints:^(MASConstraintMaker *make) {
-            make.top.leading.trailing.equalTo(self.view);
+            self.headerTopConstraint = make.top.equalTo(self.view);
+            make.leading.trailing.equalTo(self.view);
             make.height.offset(10);
         }];
     }
@@ -196,19 +217,13 @@
 - (void)switchBtnClick:(UISwitch *)sender {
     self.privateChannel = sender.isOn;
 }
-- (CGFloat)getNaviAndStatusHeight {
-    CGFloat navHeight = 44.0f;
-    CGFloat statusBarHeight = [[UIApplication sharedApplication] statusBarFrame].size.height;
-    return navHeight + statusBarHeight;
-}
-
 - (void)registerNotification {
     [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(keyboardWillShow:)
-                                                 name:UIKeyboardWillShowNotification
+                                             selector:@selector(keyboardFrameWillChange:)
+                                                 name:UIKeyboardWillChangeFrameNotification
                                                object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(keyboardWillHide:)
+                                             selector:@selector(keyboardFrameWillChange:)
                                                  name:UIKeyboardWillHideNotification
                                                object:nil];
 }

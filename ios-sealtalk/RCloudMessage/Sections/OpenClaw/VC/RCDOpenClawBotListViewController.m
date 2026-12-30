@@ -70,9 +70,13 @@ static CGFloat const RCDOpenClawBotListSearchBarHeight = 40.f;
     }
     
     CGRect headerFrame = CGRectMake(0, 0, width, RCDOpenClawBotListSearchHeaderHeight);
-    CGRect containerFrame = CGRectMake(RCDOpenClawBotListSearchBarHorizontalPadding,
+    UIEdgeInsets insets = UIEdgeInsetsZero;
+    if (@available(iOS 11.0, *)) {
+        insets = self.tableView.safeAreaInsets;
+    }
+    CGRect containerFrame = CGRectMake(insets.left + RCDOpenClawBotListSearchBarHorizontalPadding,
                                        RCDOpenClawBotListSearchBarTopPadding,
-                                       width - RCDOpenClawBotListSearchBarHorizontalPadding * 2,
+                                       MAX(0, width - insets.left - insets.right - RCDOpenClawBotListSearchBarHorizontalPadding * 2),
                                        RCDOpenClawBotListSearchBarHeight);
     BOOL needsUpdateHeader = !CGRectEqualToRect(self.searchHeaderView.frame, headerFrame);
     self.searchHeaderView.frame = headerFrame;

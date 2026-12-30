@@ -10,11 +10,15 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class RCConversationViewController;
+
 @interface RCNDSearchResultCellViewModel : RCNDBaseCellViewModel
 @property (nonatomic, copy) NSString *keyword;
 @property (nonatomic, assign) NSLineBreakMode lineBreakMode;
 - (NSMutableAttributedString *)attributedTextWith:(NSString *)textString
                                   highlightedText:(NSString *)highlightedText;
+- (void)showConversationViewController:(RCConversationViewController *)conversation
+                   fromViewController:(UIViewController *)viewController;
 @end
 
 NS_ASSUME_NONNULL_END

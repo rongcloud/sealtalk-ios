@@ -408,8 +408,10 @@
 		9C27480F22A0E3E4001A4413 /* RCDDBManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 9C27480E22A0E3E4001A4413 /* RCDDBManager.m */; };
 		9C6B9630229E8A8900442B5B /* RCDDBHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = 9C6B962F229E8A8900442B5B /* RCDDBHelper.m */; };
 		9CD3911B4816819FA7BA7A15 /* RCDOpenClawBotManager.m in Sources */ = {isa = PBXBuildFile; fileRef = AE9736A0862413BAC45A4779 /* RCDOpenClawBotManager.m */; };
-		9F7614A02779B81800131616 /* RCDDebugUlTraGroupDefine.m in Sources */ = {isa = PBXBuildFile; fileRef = 9F76149F2779B81600131616 /* RCDDebugUlTraGroupDefine.m */; };
+		9F7614A02779B81800131616 /* RCDDebugUltraGroupDefine.m in Sources */ = {isa = PBXBuildFile; fileRef = 9F76149F2779B81600131616 /* RCDDebugUltraGroupDefine.m */; };
 		9FCF7DB1277AFCC500AC7A1D /* RCDDebugUltraGroupSendMessage.m in Sources */ = {isa = PBXBuildFile; fileRef = 9FCF7DB0277AFCC500AC7A1D /* RCDDebugUltraGroupSendMessage.m */; };
+		A01000000000000000000001 /* CoreImage.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A01000000000000000000002 /* CoreImage.framework */; };
+		A01000000000000000000003 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E4C3310D1A0C72A000E31B9A /* SystemConfiguration.framework */; };
 		A20131ED22F28C1200C24160 /* RCDPokeAlertView.m in Sources */ = {isa = PBXBuildFile; fileRef = A20131EC22F28C1200C24160 /* RCDPokeAlertView.m */; };
 		A20131F622F2D99400C24160 /* RCDPokeMessage.m in Sources */ = {isa = PBXBuildFile; fileRef = A20131F522F2D99400C24160 /* RCDPokeMessage.m */; };
 		A201320422F2DD1400C24160 /* RCDPokeMessageCell.m in Sources */ = {isa = PBXBuildFile; fileRef = A201320322F2DD1400C24160 /* RCDPokeMessageCell.m */; };
@@ -511,6 +513,7 @@
 		A2CFFCEA24C9861500C8DA2A /* RCDSettingViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A2CFFCE924C9861500C8DA2A /* RCDSettingViewController.m */; };
 		A2D549572320FE7000AC640B /* RCDClearMessage.m in Sources */ = {isa = PBXBuildFile; fileRef = A2D549562320FE7000AC640B /* RCDClearMessage.m */; };
 		A2E4FEF8229F7FF6002B53E7 /* RCDIMService.m in Sources */ = {isa = PBXBuildFile; fileRef = A2E4FEF7229F7FF6002B53E7 /* RCDIMService.m */; };
+		F7A100012F00000100000001 /* RCDIMConnectionErrorHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = F7A100022F00000100000001 /* RCDIMConnectionErrorHandler.m */; };
 		A2E705BC22BA1C5E0047DF47 /* UIView+MBProgressHUD.m in Sources */ = {isa = PBXBuildFile; fileRef = A2E705B422BA1C5D0047DF47 /* UIView+MBProgressHUD.m */; };
 		A2E705D522BA2E4D0047DF47 /* RCDGroupNotificationMessage.m in Sources */ = {isa = PBXBuildFile; fileRef = A2E705D422BA2E4D0047DF47 /* RCDGroupNotificationMessage.m */; };
 		A2E705D822BA31D20047DF47 /* RCDTipMessageCell.m in Sources */ = {isa = PBXBuildFile; fileRef = A2E705D722BA31D20047DF47 /* RCDTipMessageCell.m */; };
@@ -528,6 +531,7 @@
 		B25452DC805ECB07415B461D /* RCDOpenClawBotSelectViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = E075DB66458835334A7ECA61 /* RCDOpenClawBotSelectViewController.m */; };
 		B6D2FAD8AF36D9F7005479AD /* RCDOpenClawIntroViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1343F93664B270E51321C6D6 /* RCDOpenClawIntroViewController.m */; };
 		BFFEB323D1794028823DD4F4 /* RCDOpenClawBotListCell.m in Sources */ = {isa = PBXBuildFile; fileRef = FB25C3768FDE443E8C2AEB9E /* RCDOpenClawBotListCell.m */; };
+		C0D3B0012F00000000000001 /* RCDContactCardMessageCellReferenceContentView.m in Sources */ = {isa = PBXBuildFile; fileRef = C0D3B0012F00000000000003 /* RCDContactCardMessageCellReferenceContentView.m */; };
 		C103C2F45F9E52E181915548 /* Pods_SealTalkNotificationService.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0A4D0467FA1DCB2099870924 /* Pods_SealTalkNotificationService.framework */; };
 		C582815D357144699B3073D4 /* RCDOpenClawBot.m in Sources */ = {isa = PBXBuildFile; fileRef = 353197913BD2C87230403694 /* RCDOpenClawBot.m */; };
 		C9D3DDAD295BEEAC0057F6E1 /* RCDDebugFileIconViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = C9D3DDAC295BEEAC0057F6E1 /* RCDDebugFileIconViewController.m */; };
@@ -549,7 +553,6 @@
 		F1E2A7722B46BC8300E78CBB /* RCDCombineV2MessageCell.m in Sources */ = {isa = PBXBuildFile; fileRef = F1E2A7702B46BC8300E78CBB /* RCDCombineV2MessageCell.m */; };
 		F1E2A7752B47D64100E78CBB /* RCDCombineV2Utility.m in Sources */ = {isa = PBXBuildFile; fileRef = F1E2A7742B47D64100E78CBB /* RCDCombineV2Utility.m */; };
 		F1E2A7782B47EBA500E78CBB /* RCDCombineV2PreviewController.m in Sources */ = {isa = PBXBuildFile; fileRef = F1E2A7772B47EBA500E78CBB /* RCDCombineV2PreviewController.m */; };
-		C0D3B0012F00000000000001 /* RCDContactCardMessageCellReferenceContentView.m in Sources */ = {isa = PBXBuildFile; fileRef = C0D3B0012F00000000000003 /* RCDContactCardMessageCellReferenceContentView.m */; };
 		F1E7784C21A622B00005C37D /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F1E7784B21A622B00005C37D /* UserNotifications.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
 		F880EA791D0808B300FD5CC4 /* VideoToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F880EA781D0808B300FD5CC4 /* VideoToolbox.framework */; };
 		F8AD4A551CAE56A4006C1CBB /* PushKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8AD4A541CAE56A4006C1CBB /* PushKit.framework */; };
@@ -629,20 +632,6 @@
 			remoteGlobalIDString = 6EBDD19BFFFD954165D471F1A9163671;
 			remoteInfo = ZXingObjC;
 		};
-		3BACB0062500CED50001A92C /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 276599A1229E87B20074FAB2 /* Pods.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = D1896D9851F43425DB6409A9170E0354;
-			remoteInfo = DoraemonKit;
-		};
-		3BACB0082500CED50001A92C /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 276599A1229E87B20074FAB2 /* Pods.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 0D3F3B6C7D4AD810C6DDF4A69D741EE2;
-			remoteInfo = "DoraemonKit-DoraemonKit";
-		};
 		3BC0C80F229F8F3B0079234F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 276599A1229E87B20074FAB2 /* Pods.xcodeproj */;
@@ -656,6 +645,20 @@
 			proxyType = 2;
 			remoteGlobalIDString = 806FF0D78C5108564414D0BF558C0BB2;
 			remoteInfo = FMDB;
+		};
+		3C9183C33098A95E00E06A0B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 276599A1229E87B20074FAB2 /* Pods.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = D1896D9851F43425DB6409A9170E0354;
+			remoteInfo = DoraemonKit;
+		};
+		3C9183C53098A95E00E06A0B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 276599A1229E87B20074FAB2 /* Pods.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = 0D3F3B6C7D4AD810C6DDF4A69D741EE2;
+			remoteInfo = "DoraemonKit-DoraemonKit";
 		};
 		9C226D0E229FD5C800F49FC5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -1525,9 +1528,10 @@
 		9C6B962F229E8A8900442B5B /* RCDDBHelper.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RCDDBHelper.m; sourceTree = "<group>"; };
 		9F5B65AC30CF492225DBFE53 /* RCDOpenClawGroupBotListViewModel.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = RCDOpenClawGroupBotListViewModel.m; sourceTree = "<group>"; };
 		9F76149E2779B81600131616 /* RCDDebugUltraGroupDefine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RCDDebugUltraGroupDefine.h; sourceTree = "<group>"; };
-		9F76149F2779B81600131616 /* RCDDebugUlTraGroupDefine.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RCDDebugUlTraGroupDefine.m; sourceTree = "<group>"; };
+		9F76149F2779B81600131616 /* RCDDebugUltraGroupDefine.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RCDDebugUltraGroupDefine.m; sourceTree = "<group>"; };
 		9FCF7DAF277AFCC500AC7A1D /* RCDDebugUltraGroupSendMessage.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RCDDebugUltraGroupSendMessage.h; sourceTree = "<group>"; };
 		9FCF7DB0277AFCC500AC7A1D /* RCDDebugUltraGroupSendMessage.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RCDDebugUltraGroupSendMessage.m; sourceTree = "<group>"; };
+		A01000000000000000000002 /* CoreImage.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreImage.framework; path = System/Library/Frameworks/CoreImage.framework; sourceTree = SDKROOT; };
 		A20131EB22F28C1200C24160 /* RCDPokeAlertView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RCDPokeAlertView.h; sourceTree = "<group>"; };
 		A20131EC22F28C1200C24160 /* RCDPokeAlertView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RCDPokeAlertView.m; sourceTree = "<group>"; };
 		A20131F422F2D99400C24160 /* RCDPokeMessage.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RCDPokeMessage.h; sourceTree = "<group>"; };
@@ -1734,6 +1738,8 @@
 		A2D549562320FE7000AC640B /* RCDClearMessage.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RCDClearMessage.m; sourceTree = "<group>"; };
 		A2E4FEF6229F7FF6002B53E7 /* RCDIMService.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RCDIMService.h; sourceTree = "<group>"; };
 		A2E4FEF7229F7FF6002B53E7 /* RCDIMService.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RCDIMService.m; sourceTree = "<group>"; };
+		F7A100032F00000100000001 /* RCDIMConnectionErrorHandler.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RCDIMConnectionErrorHandler.h; sourceTree = "<group>"; };
+		F7A100022F00000100000001 /* RCDIMConnectionErrorHandler.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RCDIMConnectionErrorHandler.m; sourceTree = "<group>"; };
 		A2E705B422BA1C5D0047DF47 /* UIView+MBProgressHUD.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "UIView+MBProgressHUD.m"; sourceTree = "<group>"; };
 		A2E705BB22BA1C5E0047DF47 /* UIView+MBProgressHUD.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "UIView+MBProgressHUD.h"; sourceTree = "<group>"; };
 		A2E705D322BA2E4D0047DF47 /* RCDGroupNotificationMessage.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = RCDGroupNotificationMessage.h; path = RCloudMessage/Services/Group/Message/RCDGroupNotificationMessage.h; sourceTree = SOURCE_ROOT; };
@@ -1773,6 +1779,8 @@
 		B3B4485E22377DEF6C20B592 /* RCDOpenClawBotSelectViewModel.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = RCDOpenClawBotSelectViewModel.m; sourceTree = "<group>"; };
 		B4C5D6E7F8091A2B3C4D5E6F /* RCDOpenClawSearchView.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = RCDOpenClawSearchView.m; sourceTree = "<group>"; };
 		B522702D3AB4425183AB6509 /* RCDOpenClawBotActionCell.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = RCDOpenClawBotActionCell.h; sourceTree = "<group>"; };
+		C0D3B0012F00000000000002 /* RCDContactCardMessageCellReferenceContentView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RCDContactCardMessageCellReferenceContentView.h; sourceTree = "<group>"; };
+		C0D3B0012F00000000000003 /* RCDContactCardMessageCellReferenceContentView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RCDContactCardMessageCellReferenceContentView.m; sourceTree = "<group>"; };
 		C9D3DDAB295BEEAC0057F6E1 /* RCDDebugFileIconViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RCDDebugFileIconViewController.h; sourceTree = "<group>"; };
 		C9D3DDAC295BEEAC0057F6E1 /* RCDDebugFileIconViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RCDDebugFileIconViewController.m; sourceTree = "<group>"; };
 		C9D3DDB3295C16620057F6E1 /* RCDDebugUltraGroupSearchViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RCDDebugUltraGroupSearchViewController.h; sourceTree = "<group>"; };
@@ -1820,8 +1828,6 @@
 		F1D550412B4CE84800BE7DB6 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F1E2A7702B46BC8300E78CBB /* RCDCombineV2MessageCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = RCDCombineV2MessageCell.m; sourceTree = "<group>"; };
 		F1E2A7712B46BC8300E78CBB /* RCDCombineV2MessageCell.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = RCDCombineV2MessageCell.h; sourceTree = "<group>"; };
-		C0D3B0012F00000000000002 /* RCDContactCardMessageCellReferenceContentView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RCDContactCardMessageCellReferenceContentView.h; sourceTree = "<group>"; };
-		C0D3B0012F00000000000003 /* RCDContactCardMessageCellReferenceContentView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RCDContactCardMessageCellReferenceContentView.m; sourceTree = "<group>"; };
 		F1E2A7732B47D64000E78CBB /* RCDCombineV2Utility.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = RCDCombineV2Utility.h; sourceTree = "<group>"; };
 		F1E2A7742B47D64100E78CBB /* RCDCombineV2Utility.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = RCDCombineV2Utility.m; sourceTree = "<group>"; };
 		F1E2A7762B47EBA500E78CBB /* RCDCombineV2PreviewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RCDCombineV2PreviewController.h; sourceTree = "<group>"; };
@@ -1880,6 +1886,8 @@
 				F8AD4A551CAE56A4006C1CBB /* PushKit.framework in Frameworks */,
 				3B1180DE256E0BB6001E5105 /* Photos.framework in Frameworks */,
 				D33961AB215BE7B5935B4FF0 /* Pods_SealTalk.framework in Frameworks */,
+				A01000000000000000000001 /* CoreImage.framework in Frameworks */,
+				A01000000000000000000003 /* SystemConfiguration.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -3148,8 +3156,8 @@
 			isa = PBXGroup;
 			children = (
 				3BC0C810229F8F3B0079234F /* AFNetworking.framework */,
-				3BACB0072500CED50001A92C /* DoraemonKit.framework */,
-				3BACB0092500CED50001A92C /* DoraemonKit.bundle */,
+				3C9183C43098A95E00E06A0B /* DoraemonKit.framework */,
+				3C9183C63098A95E00E06A0B /* DoraemonKit.bundle */,
 				1BF9FE42293762AB007AB335 /* DQAlertView.framework */,
 				3BC0C812229F8F3B0079234F /* FMDB.framework */,
 				9C226D0F229FD5C800F49FC5 /* GCDWebServer.framework */,
@@ -3241,7 +3249,7 @@
 				C9D3DDAA295BEE800057F6E1 /* FileIcon */,
 				007322962858623000B51977 /* Category */,
 				00CEE55528043B540079C6AE /* CommonChatroom */,
-				3BD65C27274F2BBB0035F190 /* UlTraGroup */,
+				3BD65C27274F2BBB0035F190 /* UltraGroup */,
 				A27E8261263A877400A7DF26 /* MessageShortage */,
 				A2910AA025E5036D005651E2 /* GroupReadReceipt */,
 				3B3563122570B1580095A2AF /* MessagePushConfig */,
@@ -3672,7 +3680,7 @@
 			path = View;
 			sourceTree = "<group>";
 		};
-		3BD65C27274F2BBB0035F190 /* UlTraGroup */ = {
+		3BD65C27274F2BBB0035F190 /* UltraGroup */ = {
 			isa = PBXGroup;
 			children = (
 				007558A5285C65CF0082F0EB /* ChannelSetting */,
@@ -3689,7 +3697,7 @@
 				C9D3DDC8295C23390057F6E1 /* RCDDebugUltraGroupChatSearchViewController.h */,
 				C9D3DDC9295C23390057F6E1 /* RCDDebugUltraGroupChatSearchViewController.m */,
 				9F76149E2779B81600131616 /* RCDDebugUltraGroupDefine.h */,
-				9F76149F2779B81600131616 /* RCDDebugUlTraGroupDefine.m */,
+				9F76149F2779B81600131616 /* RCDDebugUltraGroupDefine.m */,
 				9FCF7DAF277AFCC500AC7A1D /* RCDDebugUltraGroupSendMessage.h */,
 				9FCF7DB0277AFCC500AC7A1D /* RCDDebugUltraGroupSendMessage.m */,
 				D5A189FE27C8C6560088BA7E /* RCDDebugNotificationQuietHoursSettingViewController.h */,
@@ -3699,7 +3707,7 @@
 				00C94E1D27F6FDCC0028FE33 /* RCDDebugUltraGroupUnreadMessageViewController.h */,
 				00C94E1E27F6FDCC0028FE33 /* RCDDebugUltraGroupUnreadMessageViewController.m */,
 			);
-			path = UlTraGroup;
+			path = UltraGroup;
 			sourceTree = "<group>";
 		};
 		3BEB4F6322C3805B003923CC /* Message */ = {
@@ -3944,6 +3952,8 @@
 				9C119468229D4A13005407ED /* RCDRCIMDataSource.m */,
 				A2E4FEF6229F7FF6002B53E7 /* RCDIMService.h */,
 				A2E4FEF7229F7FF6002B53E7 /* RCDIMService.m */,
+				F7A100032F00000100000001 /* RCDIMConnectionErrorHandler.h */,
+				F7A100022F00000100000001 /* RCDIMConnectionErrorHandler.m */,
 			);
 			path = IM;
 			sourceTree = "<group>";
@@ -4634,6 +4644,7 @@
 			isa = PBXGroup;
 			children = (
 				A20CB88324E1234100E26CEB /* RCDDebubMessageUIdListView.m */,
+				A01000000000000000000002 /* CoreImage.framework */,
 			);
 			name = "Recovered References";
 			sourceTree = "<group>";
@@ -5097,20 +5108,6 @@
 			remoteRef = 3B47890222B78F1C00D33F10 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		3BACB0072500CED50001A92C /* DoraemonKit.framework */ = {
-			isa = PBXReferenceProxy;
-			fileType = wrapper.framework;
-			path = DoraemonKit.framework;
-			remoteRef = 3BACB0062500CED50001A92C /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		3BACB0092500CED50001A92C /* DoraemonKit.bundle */ = {
-			isa = PBXReferenceProxy;
-			fileType = wrapper.cfbundle;
-			path = DoraemonKit.bundle;
-			remoteRef = 3BACB0082500CED50001A92C /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
 		3BC0C810229F8F3B0079234F /* AFNetworking.framework */ = {
 			isa = PBXReferenceProxy;
 			fileType = wrapper.framework;
@@ -5123,6 +5120,20 @@
 			fileType = wrapper.framework;
 			path = FMDB.framework;
 			remoteRef = 3BC0C811229F8F3B0079234F /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		3C9183C43098A95E00E06A0B /* DoraemonKit.framework */ = {
+			isa = PBXReferenceProxy;
+			fileType = wrapper.framework;
+			path = DoraemonKit.framework;
+			remoteRef = 3C9183C33098A95E00E06A0B /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		3C9183C63098A95E00E06A0B /* DoraemonKit.bundle */ = {
+			isa = PBXReferenceProxy;
+			fileType = wrapper.cfbundle;
+			path = DoraemonKit.bundle;
+			remoteRef = 3C9183C53098A95E00E06A0B /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
 		9C226D0F229FD5C800F49FC5 /* GCDWebServer.framework */ = {
@@ -5702,6 +5713,7 @@
 				005033B12ED0084100727457 /* RCNDPreinstallPhotoView.m in Sources */,
 				007322A82858625A00B51977 /* RCDChatViewController+Alert.m in Sources */,
 				A2E4FEF8229F7FF6002B53E7 /* RCDIMService.m in Sources */,
+				F7A100012F00000100000001 /* RCDIMConnectionErrorHandler.m in Sources */,
 				27AD3010229E721F003C2680 /* RCDSearchMoreController.m in Sources */,
 				9C22627422B3C6840044FF3D /* RCDUploadAPI.m in Sources */,
 				A2B126FA22C1FDB300697964 /* AppDelegate.m in Sources */,
@@ -5736,7 +5748,7 @@
 				00850C08296E5DD60066E25C /* RCDUserGroupCreateView.m in Sources */,
 				00277C2E27D0BDDE00D8653D /* RCDTranslationViewController.m in Sources */,
 				00CEE55B28043C460079C6AE /* RCDDebugComChatViewController.m in Sources */,
-				9F7614A02779B81800131616 /* RCDDebugUlTraGroupDefine.m in Sources */,
+				9F7614A02779B81800131616 /* RCDDebugUltraGroupDefine.m in Sources */,
 				A201320422F2DD1400C24160 /* RCDPokeMessageCell.m in Sources */,
 				3CF199D72B146D860009E699 /* RCDDebugMessageAuditInfoViewController.m in Sources */,
 				009F40F02EDEC31A0005E868 /* RCNDSearchContext.m in Sources */,
@@ -5903,7 +5915,7 @@
 				GCC_NO_COMMON_BLOCKS = YES;
 				HEADER_SEARCH_PATHS = /usr/include/libxml2;
 				INFOPLIST_FILE = SealTalkShareExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -5936,7 +5948,7 @@
 				GCC_NO_COMMON_BLOCKS = YES;
 				HEADER_SEARCH_PATHS = /usr/include/libxml2;
 				INFOPLIST_FILE = SealTalkShareExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -5968,7 +5980,7 @@
 				GCC_NO_COMMON_BLOCKS = YES;
 				HEADER_SEARCH_PATHS = /usr/include/libxml2;
 				INFOPLIST_FILE = SealTalkShareExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6001,7 +6013,7 @@
 				GCC_NO_COMMON_BLOCKS = YES;
 				HEADER_SEARCH_PATHS = /usr/include/libxml2;
 				INFOPLIST_FILE = SealTalkShareExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6055,7 +6067,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 8.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_LDFLAGS = "";
@@ -6082,7 +6094,12 @@
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = T7DYH4JM86;
 				ENABLE_BITCODE = NO;
-				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = arm64;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = "";
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphonesimulator*]" = (
+					"$(inherited)",
+					RongCallKit.bundle,
+					RongCallKit.strings,
+				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(SRCROOT)/framework",
 					"$(PROJECT_DIR)/framework",
@@ -6110,7 +6127,7 @@
 				GCC_PREFIX_HEADER = "$(SRCROOT)/RCloudMessage/Supporting Files/PrefixHeader.pch";
 				GCC_WARN_ABOUT_DEPRECATED_FUNCTIONS = NO;
 				INFOPLIST_FILE = "$(SRCROOT)/RCloudMessage/Supporting Files/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_NO_PIE = NO;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -6156,7 +6173,7 @@
 				GCC_NO_COMMON_BLOCKS = YES;
 				HEADER_SEARCH_PATHS = /usr/include/libxml2;
 				INFOPLIST_FILE = SealTalkShareExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6212,7 +6229,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				INFOPLIST_FILE = SealTalkNotificationService/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 10.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6261,7 +6278,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 8.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				ONLY_ACTIVE_ARCH = NO;
 				OTHER_LDFLAGS = "";
@@ -6289,7 +6306,12 @@
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = T7DYH4JM86;
 				ENABLE_BITCODE = NO;
-				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = arm64;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = "";
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphonesimulator*]" = (
+					"$(inherited)",
+					RongCallKit.bundle,
+					RongCallKit.strings,
+				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(SRCROOT)/framework",
 					"$(PROJECT_DIR)/framework",
@@ -6317,7 +6339,7 @@
 				GCC_PREFIX_HEADER = "$(SRCROOT)/RCloudMessage/Supporting Files/PrefixHeader.pch";
 				GCC_WARN_ABOUT_DEPRECATED_FUNCTIONS = NO;
 				INFOPLIST_FILE = "$(SRCROOT)/RCloudMessage/Supporting Files/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_NO_PIE = NO;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -6363,7 +6385,7 @@
 				GCC_NO_COMMON_BLOCKS = YES;
 				HEADER_SEARCH_PATHS = /usr/include/libxml2;
 				INFOPLIST_FILE = SealTalkShareExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6420,7 +6442,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				INFOPLIST_FILE = SealTalkNotificationService/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 10.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6474,7 +6496,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				INFOPLIST_FILE = SealTalkNotificationService/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 10.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6529,7 +6551,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				INFOPLIST_FILE = SealTalkNotificationService/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 10.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6582,7 +6604,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				INFOPLIST_FILE = SealTalkNotificationService/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 10.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6635,7 +6657,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				INFOPLIST_FILE = SealTalkNotificationService/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 10.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -6687,7 +6709,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 8.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_LDFLAGS = "";
@@ -6713,7 +6735,12 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = T7DYH4JM86;
 				ENABLE_BITCODE = NO;
-				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = arm64;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = "";
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphonesimulator*]" = (
+					"$(inherited)",
+					RongCallKit.bundle,
+					RongCallKit.strings,
+				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(SRCROOT)/framework",
 					"$(PROJECT_DIR)/framework",
@@ -6741,7 +6768,7 @@
 				GCC_PREFIX_HEADER = "$(SRCROOT)/RCloudMessage/Supporting Files/PrefixHeader.pch";
 				GCC_WARN_ABOUT_DEPRECATED_FUNCTIONS = NO;
 				INFOPLIST_FILE = "$(SRCROOT)/RCloudMessage/Supporting Files/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_NO_PIE = NO;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -6801,7 +6828,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 8.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				ONLY_ACTIVE_ARCH = NO;
 				OTHER_LDFLAGS = "";
@@ -6828,7 +6855,12 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = T7DYH4JM86;
 				ENABLE_BITCODE = NO;
-				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = arm64;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = "";
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphonesimulator*]" = (
+					"$(inherited)",
+					RongCallKit.bundle,
+					RongCallKit.strings,
+				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(SRCROOT)/framework",
 					"$(PROJECT_DIR)/framework",
@@ -6856,7 +6888,7 @@
 				GCC_PREFIX_HEADER = "$(SRCROOT)/RCloudMessage/Supporting Files/PrefixHeader.pch";
 				GCC_WARN_ABOUT_DEPRECATED_FUNCTIONS = NO;
 				INFOPLIST_FILE = "$(SRCROOT)/RCloudMessage/Supporting Files/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_NO_PIE = NO;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -6922,7 +6954,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 8.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_LDFLAGS = "";
@@ -6963,7 +6995,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 8.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				ONLY_ACTIVE_ARCH = NO;
 				OTHER_LDFLAGS = "";
@@ -6989,7 +7021,12 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = T7DYH4JM86;
 				ENABLE_BITCODE = NO;
-				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = arm64;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = "";
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphonesimulator*]" = (
+					"$(inherited)",
+					RongCallKit.bundle,
+					RongCallKit.strings,
+				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(SRCROOT)/framework",
 					"$(PROJECT_DIR)/framework",
@@ -7017,7 +7054,7 @@
 				GCC_PREFIX_HEADER = "$(SRCROOT)/RCloudMessage/Supporting Files/PrefixHeader.pch";
 				GCC_WARN_ABOUT_DEPRECATED_FUNCTIONS = NO;
 				INFOPLIST_FILE = "$(SRCROOT)/RCloudMessage/Supporting Files/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_NO_PIE = NO;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -7061,7 +7098,12 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = T7DYH4JM86;
 				ENABLE_BITCODE = NO;
-				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = arm64;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = "";
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphonesimulator*]" = (
+					"$(inherited)",
+					RongCallKit.bundle,
+					RongCallKit.strings,
+				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(SRCROOT)/framework",
 					"$(PROJECT_DIR)/framework",
@@ -7089,7 +7131,7 @@
 				GCC_PREFIX_HEADER = "$(SRCROOT)/RCloudMessage/Supporting Files/PrefixHeader.pch";
 				GCC_WARN_ABOUT_DEPRECATED_FUNCTIONS = NO;
 				INFOPLIST_FILE = "$(SRCROOT)/RCloudMessage/Supporting Files/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_NO_PIE = NO;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

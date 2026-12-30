@@ -199,6 +199,9 @@ NSString * const RCUChatViewControllerCleanMessage = @"RCUChatViewControllerClea
  *  不添加rightBarButtonItemClicked事件，则使用默认实现。
  */
 - (void)rightBarButtonItemClicked:(id)sender {
+    if (self.fullScreenEditView) {
+        return;
+    }
     if (self.conversationType == ConversationType_GROUP) {
         RCGroupProfileViewModel *viewModel = [RCGroupProfileViewModel viewModelWithGroupId:self.targetId];
         RCProfileViewController *vc = [[RCProfileViewController alloc] initWithViewModel:viewModel];

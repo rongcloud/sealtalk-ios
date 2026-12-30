@@ -14,6 +14,17 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface RCDUtilities : NSObject
+/// 读取引用回复白名单，并一次性补齐旧版默认名单。
++ (NSArray<NSString *> *)quoteMessageTypeWhiteList;
++ (void)saveQuoteMessageTypeWhiteList:(NSArray<NSString *> *)whiteList;
+
+/// 按当前导航开关创建新图片消息或旧版图片消息。
+///
+/// - Parameter image: 待发送的图片，新图片消息会先保存为本地 JPEG 文件。
+/// - Parameter original: 是否按原图发送。
+///
+/// - Returns: 图片消息；新图片消息的本地 JPEG 文件保存失败时返回 nil。
++ (nullable RCMediaMessageContent *)imageMessageWithImage:(UIImage *)image original:(BOOL)original;
 + (nullable UIImage *)imageNamed:(NSString *)name ofBundle:(NSString *)bundleName;
 + (nullable NSString *)defaultGroupPortrait:(RCGroup *)groupInfo;
 + (nullable NSString *)defaultUserPortrait:(RCUserInfo *)userInfo;
@@ -57,6 +68,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// 保存图片到相册
 + (void)savePhotosAlbumWithImage:(UIImage *)image authorizationStatusBlock:(nullable dispatch_block_t)authorizationStatusBlock resultBlock:(nullable void (^)(BOOL success))resultBlock;
+
+/// 将原始图片文件数据导入相册，不重新编码。
++ (void)savePhotosAlbumWithImageData:(nullable NSData *)imageData authorizationStatusBlock:(nullable dispatch_block_t)authorizationStatusBlock resultBlock:(nullable void (^)(BOOL success))resultBlock;
 
 + (NSMutableDictionary *)sortedWithPinYinArray:(NSArray *)array
                                     usingBlock:(NSString * (^)(id obj, NSUInteger idx))block;

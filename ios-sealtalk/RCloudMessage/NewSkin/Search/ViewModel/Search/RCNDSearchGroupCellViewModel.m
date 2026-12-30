@@ -38,7 +38,7 @@
     chatVC.conversationType = ConversationType_GROUP;
     chatVC.targetId = self.info.groupId;
     chatVC.title = self.info.groupName;
-    [vc.navigationController pushViewController:chatVC animated:YES];
+    [self showConversationViewController:chatVC fromViewController:vc];
 }
 
 - (NSMutableAttributedString *)title {

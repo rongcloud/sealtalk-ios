@@ -13,6 +13,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface RCNDMainTabBarViewController : UITabBarController
 
 + (NSInteger)currentTabBarItemIndex;
++ (BOOL)hasDuoDivisionInWindow:(UIWindow *)window;
 @property (nonatomic, assign) NSUInteger selectedTabBarIndex;
 - (void)updateBadgeValueForTabBarItem;
 @end

@@ -40,9 +40,10 @@
         RCUChatViewController *chatVC = [[RCUChatViewController alloc] init];
         chatVC.conversationType = self.info.conversation.conversationType;
         chatVC.targetId = self.info.conversation.targetId;
+        chatVC.channelId = self.info.conversation.channelId;
         chatVC.locatedMessageSentTime = self.info.conversation.sentTime;
         chatVC.title = self.title;
-        [vc.navigationController pushViewController:chatVC animated:YES];
+        [self showConversationViewController:chatVC fromViewController:vc];
     } else {
         NSString *title = [NSString stringWithFormat:RCDLocalizedString(@"total_related_message"), self.info.matchCount];
         RCNDSearchMoreMessagesViewModel *vm = [[RCNDSearchMoreMessagesViewModel alloc] initWithTitle:title

@@ -38,7 +38,7 @@
     chatVC.conversationType = ConversationType_PRIVATE;
     chatVC.targetId = self.info.userId;
     chatVC.title = self.info.name;
-    [vc.navigationController pushViewController:chatVC animated:YES];
+    [self showConversationViewController:chatVC fromViewController:vc];
 }
 
 - (NSMutableAttributedString *)title {

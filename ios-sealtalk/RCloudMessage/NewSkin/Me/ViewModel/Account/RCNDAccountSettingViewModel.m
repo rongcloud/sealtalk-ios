@@ -7,6 +7,7 @@
 //
 
 #import "RCNDAccountSettingViewModel.h"
+#import "AppDelegate.h"
 #import "RCNDCommonCellViewModel.h"
 #import "RCNDSwitchCellViewModel.h"
 #import "RCNDBlackListViewController.h"
@@ -434,6 +435,7 @@
 
 
 + (void)clearAccountInfo {
+    [(AppDelegate *)UIApplication.sharedApplication.delegate stopIMRecovery];
     [UIApplication sharedApplication].applicationIconBadgeNumber = 0;
     [DEFAULTS removeObjectForKey:RCDIMTokenKey];
     [RCDNotificationServiceDefaults removeObjectForKey:RCDIMTokenKey];

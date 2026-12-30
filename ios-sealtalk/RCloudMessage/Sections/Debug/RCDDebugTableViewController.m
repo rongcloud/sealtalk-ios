@@ -23,7 +23,9 @@
 #import "RCDDebugConversationTagController.h"
 #import "RCDDebugGroupChatListViewController.h"
 #import "RCDDebugMsgShortageChatListController.h"
+#if !TARGET_OS_SIMULATOR
 #import <UMCommon/UMCommon.h>
+#endif
 #import "RCDDebugUltraGroupListController.h"
 #import <RongChatRoom/RongChatRoom.h>
 #import "UIView+MBProgressHUD.h"
@@ -78,6 +80,7 @@
 #define MESSAGE_REACTION_SHOW_USER_NAME_TAG 1303
 #define ENABLE_MESSAGE_REACTION_TAG 1304
 #define ENABLE_CONTACT_CARD_REFERENCE_TAG 1305
+#define ENABLE_THREAD_MESSAGE_TAG 1306
 
 #define FILEMANAGER [NSFileManager defaultManager]
 
@@ -91,6 +94,7 @@ NSString *const RCDDebugMessageAttachUserInfoEnableString = @"发消息携带use
 NSString *const RCDDebugMessageDisableUserInfoEntrust = @"关闭用户信息托管";
 NSString *const RCDDebugDisableEditMessageString = @"关闭编辑消息";
 NSString *const RCDDebugEnableQuoteV2String = @"引用回复V2";
+NSString *const RCDDebugEnableThreadMessageString = @"线程消息";
 NSString *const RCDDebugQuoteWhiteListString = @"引用白名单";
 NSString *const RCDDebugEnableContactCardReferenceString = @"名片消息是否支持被引用";
 NSString *const RCDDebugEnableMessageReactionString = @"开启表情回应功能";
@@ -103,85 +107,30 @@ static BOOL RCDDebugContactCardReferenceEnabled(void) {
 
 static NSArray<NSDictionary<NSString *, NSString *> *> *RCDDebugQuoteMessageTypeOptions(void) {
     return @[
-        @{ @"title": @"文本", @"objectName": [RCTextMessage getObjectName] },
-        @{ @"title": @"图片", @"objectName": [RCImageMessage getObjectName] },
-        @{ @"title": @"GIF", @"objectName": [RCGIFMessage getObjectName] },
-        @{ @"title": @"语音", @"objectName": [RCVoiceMessage getObjectName] },
-        @{ @"title": @"高清语音", @"objectName": [RCHQVoiceMessage getObjectName] },
-        @{ @"title": @"视频", @"objectName": [RCSightMessage getObjectName] },
-        @{ @"title": @"文件", @"objectName": [RCFileMessage getObjectName] },
-        @{ @"title": @"位置", @"objectName": [RCLocationMessage getObjectName] }
+        @{@"title" : @"文本", @"objectName" : [RCTextMessage getObjectName]},
+        @{@"title" : @"图片", @"objectName" : [RCImageMessage getObjectName]},
+        @{
+            @"title" : @"新图片",
+            @"objectName" : [RCImageV2Message getObjectName]
+        },
+        @{@"title" : @"GIF", @"objectName" : [RCGIFMessage getObjectName]},
+        @{@"title" : @"语音", @"objectName" : [RCVoiceMessage getObjectName]},
+        @{
+            @"title" : @"高清语音",
+            @"objectName" : [RCHQVoiceMessage getObjectName]
+        },
+        @{@"title" : @"视频", @"objectName" : [RCSightMessage getObjectName]},
+        @{@"title" : @"文件", @"objectName" : [RCFileMessage getObjectName]},
+        @{@"title" : @"位置", @"objectName" : [RCLocationMessage getObjectName]}
     ];
-}
-
-static NSArray<NSString *> *RCDDebugQuoteDefaultObjectNames(void) {
-    NSMutableArray<NSString *> *objectNames = [NSMutableArray array];
-    for (NSDictionary<NSString *, NSString *> *option in RCDDebugQuoteMessageTypeOptions()) {
-        NSString *objectName = option[@"objectName"];
-        if (objectName.length > 0) {
-            [objectNames addObject:objectName];
-        }
-    }
-    return [objectNames copy];
-}
-
-static BOOL RCDDebugQuoteWhiteListMatchesObjectNames(NSArray<NSString *> *whiteList, NSArray<NSString *> *objectNames) {
-    if (whiteList.count != objectNames.count) {
-        return NO;
-    }
-    NSSet<NSString *> *current = [NSSet setWithArray:whiteList];
-    return current.count == objectNames.count && [current isEqualToSet:[NSSet setWithArray:objectNames]];
-}
-
-static BOOL RCDDebugQuoteIsLegacyDefaultWhiteList(NSArray<NSString *> *whiteList) {
-    NSArray<NSArray<NSString *> *> *legacyDefaults = @[
-        @[
-            [RCTextMessage getObjectName],
-            [RCImageMessage getObjectName],
-            [RCVoiceMessage getObjectName],
-            [RCHQVoiceMessage getObjectName],
-            [RCSightMessage getObjectName],
-            [RCFileMessage getObjectName],
-            [RCLocationMessage getObjectName]
-        ],
-        @[
-            [RCTextMessage getObjectName],
-            [RCImageMessage getObjectName],
-            [RCVoiceMessage getObjectName],
-            [RCSightMessage getObjectName],
-            [RCFileMessage getObjectName],
-            [RCLocationMessage getObjectName]
-        ]
-    ];
-    for (NSArray<NSString *> *legacyDefault in legacyDefaults) {
-        if (RCDDebugQuoteWhiteListMatchesObjectNames(whiteList, legacyDefault)) {
-            return YES;
-        }
-    }
-    return NO;
-}
-
-static NSArray<NSString *> *RCDDebugNormalizeQuoteWhiteList(NSArray<NSString *> *whiteList) {
-    if (RCDDebugQuoteIsLegacyDefaultWhiteList(whiteList)) {
-        return RCDDebugQuoteDefaultObjectNames();
-    }
-    return whiteList ?: @[];
-}
-
-static NSArray<NSString *> *RCDDebugQuoteWhiteListFromDefaults(void) {
-    id value = [DEFAULTS objectForKey:RCDDebugQuoteMessageTypeWhiteListKey];
-    if ([value isKindOfClass:[NSArray class]]) {
-        return RCDDebugNormalizeQuoteWhiteList(value);
-    }
-    return RCDDebugNormalizeQuoteWhiteList(RCKitConfigCenter.message.quoteMessageTypeWhiteList);
 }
 
 static void RCDApplyDebugQuoteConfig(void) {
-    RCKitConfigCenter.message.enableQuoteV2 = [DEFAULTS boolForKey:RCDDebugEnableQuoteV2Key];
-    id value = [DEFAULTS objectForKey:RCDDebugQuoteMessageTypeWhiteListKey];
-    if ([value isKindOfClass:[NSArray class]]) {
-        RCKitConfigCenter.message.quoteMessageTypeWhiteList = RCDDebugNormalizeQuoteWhiteList(value);
-    }
+    BOOL threadEnabled = [DEFAULTS boolForKey:RCDDebugEnableThreadMessageKey];
+    BOOL quoteEnabled = [DEFAULTS boolForKey:RCDDebugEnableQuoteV2Key];
+    RCKitConfigCenter.message.enableQuoteV2 = quoteEnabled;
+    RCKitConfigCenter.message.enableThreadMessage = threadEnabled;
+    RCKitConfigCenter.message.quoteMessageTypeWhiteList = [RCDUtilities quoteMessageTypeWhiteList];
 }
 
 @interface RCDDebugQuoteWhiteListViewController : UITableViewController
@@ -195,7 +144,7 @@ static void RCDApplyDebugQuoteConfig(void) {
     [super viewDidLoad];
     self.title = RCDDebugQuoteWhiteListString;
     self.options = RCDDebugQuoteMessageTypeOptions();
-    self.selectedTypes = [NSMutableOrderedSet orderedSetWithArray:RCDDebugQuoteWhiteListFromDefaults()];
+    self.selectedTypes = [NSMutableOrderedSet orderedSetWithArray:[RCDUtilities quoteMessageTypeWhiteList]];
     self.tableView.tableFooterView = [UIView new];
 }
 
@@ -226,8 +175,7 @@ static void RCDApplyDebugQuoteConfig(void) {
         [self.selectedTypes addObject:objectName];
     }
     NSArray<NSString *> *quoteWhiteList = self.selectedTypes.array;
-    [DEFAULTS setObject:quoteWhiteList forKey:RCDDebugQuoteMessageTypeWhiteListKey];
-    [DEFAULTS synchronize];
+    [RCDUtilities saveQuoteMessageTypeWhiteList:quoteWhiteList];
     RCKitConfigCenter.message.quoteMessageTypeWhiteList = quoteWhiteList;
     [tableView reloadRowsAtIndexPaths:@[ indexPath ] withRowAnimation:UITableViewRowAnimationNone];
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
@@ -432,6 +380,9 @@ static void RCDApplyDebugQuoteConfig(void) {
     if ([title isEqualToString:RCDDebugEnableQuoteV2String]) {
         [self setSwitchButtonCell:cell tag:ENABLE_QUOTE_V2_TAG];
     }
+    if ([title isEqualToString:RCDDebugEnableThreadMessageString]) {
+        [self setSwitchButtonCell:cell tag:ENABLE_THREAD_MESSAGE_TAG];
+    }
     if ([title isEqualToString:RCDDebugEnableMessageReactionString]) {
         [self setSwitchButtonCell:cell tag:ENABLE_MESSAGE_REACTION_TAG];
     }
@@ -439,7 +390,7 @@ static void RCDApplyDebugQuoteConfig(void) {
         [self setSwitchButtonCell:cell tag:MESSAGE_REACTION_SHOW_USER_NAME_TAG];
     }
     if ([title isEqualToString:RCDDebugQuoteWhiteListString]) {
-        NSArray<NSString *> *quoteWhiteList = RCDDebugQuoteWhiteListFromDefaults();
+        NSArray<NSString *> *quoteWhiteList = [RCDUtilities quoteMessageTypeWhiteList];
         cell.detailTextLabel.text = [NSString stringWithFormat:@"已选%@", @(quoteWhiteList.count)];
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     }
@@ -474,6 +425,14 @@ static void RCDApplyDebugQuoteConfig(void) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
     NSString *title = cell.textLabel.text;
+#if defined(DEBUG) && !TARGET_OS_SIMULATOR
+    if ([title isEqualToString:@"打开 DoKit"]) {
+        AppDelegate *appDelegate = (AppDelegate *)UIApplication.sharedApplication.delegate;
+        [appDelegate showDoraemon];
+        [tableView deselectRowAtIndexPath:indexPath animated:YES];
+        return;
+    }
+#endif
     if ([title isEqualToString:RCDLocalizedString(@"force_crash")]) {
         [self doCrash];
     } else if ([title isEqualToString:@"强制 crash sinal"]) {
@@ -583,6 +542,7 @@ static void RCDApplyDebugQuoteConfig(void) {
         RCDDebugMessageDisableUserInfoEntrust,
         RCDDebugDisableEditMessageString,
         RCDDebugEnableQuoteV2String,
+        RCDDebugEnableThreadMessageString,
         RCDDebugEnableMessageReactionString,
         RCDDebugMessageReactionShowUserNameString,
         RCDDebugQuoteWhiteListString,
@@ -597,7 +557,26 @@ static void RCDApplyDebugQuoteConfig(void) {
     ]
             forKey:RCDLocalizedString(@"time_setting")];
 
-    [dic setObject:@[@"讨论组", @"配置消息推送属性", @"进入消息推送属性测试", @"设置推送语言",@"设置 Kit UI 布局方向", @"会话标签",@"新的群已读回执", @"消息断档",@"友盟设备识别信息", @"超级群", @"普通群", @"选择聚合头像方式", @"使用普通语音消息", @"配置消息审核属性"] forKey:@"功能"];
+    NSMutableArray<NSString *> *functionItems = [NSMutableArray arrayWithArray:@[
+        @"讨论组",
+        @"配置消息推送属性",
+        @"进入消息推送属性测试",
+        @"设置推送语言",
+        @"设置 Kit UI 布局方向",
+        @"会话标签",
+        @"新的群已读回执",
+        @"消息断档",
+        @"友盟设备识别信息",
+        @"超级群",
+        @"普通群",
+        @"选择聚合头像方式",
+        @"使用普通语音消息",
+        @"配置消息审核属性"
+    ]];
+#if defined(DEBUG) && !TARGET_OS_SIMULATOR
+    [functionItems insertObject:@"打开 DoKit" atIndex:0];
+#endif
+    [dic setObject:functionItems forKey:@"功能"];
     self.functions = [dic copy];
 }
 
@@ -769,6 +748,10 @@ static void RCDApplyDebugQuoteConfig(void) {
         }
         case ENABLE_QUOTE_V2_TAG: {
             isButtonOn = [DEFAULTS boolForKey:RCDDebugEnableQuoteV2Key];
+            break;
+        }
+        case ENABLE_THREAD_MESSAGE_TAG: {
+            isButtonOn = [DEFAULTS boolForKey:RCDDebugEnableThreadMessageKey];
             break;
         }
         case ENABLE_MESSAGE_REACTION_TAG: {
@@ -999,6 +982,14 @@ static void RCDApplyDebugQuoteConfig(void) {
             [DEFAULTS setBool:isButtonOn forKey:RCDDebugEnableQuoteV2Key];
             [DEFAULTS synchronize];
             RCKitConfigCenter.message.enableQuoteV2 = isButtonOn;
+            [self.tableView reloadData];
+            break;
+        }
+        case ENABLE_THREAD_MESSAGE_TAG: {
+            [DEFAULTS setBool:isButtonOn forKey:RCDDebugEnableThreadMessageKey];
+            [DEFAULTS synchronize];
+            RCKitConfigCenter.message.enableThreadMessage = isButtonOn;
+            [self.tableView reloadData];
             break;
         }
         case ENABLE_MESSAGE_REACTION_TAG: {
@@ -1228,7 +1219,11 @@ typedef struct Test
     }
 }
 -(void)showUMengDeviceInfoAlertController {
+#if TARGET_OS_SIMULATOR
+    __block NSString *deviceID = nil;
+#else
     __block NSString * deviceID =[UMConfigure deviceIDForIntegration];
+#endif
     __block UITextField *tempTextField;
     UIAlertController *alertController =
         [UIAlertController alertControllerWithTitle:@"友盟设备信息"

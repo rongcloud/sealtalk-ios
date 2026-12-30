@@ -100,6 +100,20 @@ static NSInteger RCD_MAIN_TAB_INDEX = 0;
     return UIInterfaceOrientationMaskPortrait;
 }
 
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self.tabBar layoutBadges];
+}
+
+- (void)viewWillTransitionToSize:(CGSize)size
+      withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
+    [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
+    __weak typeof(self) weakSelf = self;
+    [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+        [weakSelf.tabBar layoutBadges];
+    }];
+}
+
 - (void)viewWillLayoutSubviews {
     [super viewWillLayoutSubviews];
 }

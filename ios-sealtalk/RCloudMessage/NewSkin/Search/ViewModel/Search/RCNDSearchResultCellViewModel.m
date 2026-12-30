@@ -9,8 +9,33 @@
 #import "RCNDSearchResultCellViewModel.h"
 #import "RCDUtilities.h"
 #import <RongIMKit/RCKitCommonDefine.h>
+#import <RongIMKit/RCConversationContainerViewController.h>
+#import <RongIMKit/RCConversationListViewController.h>
+#import <RongIMKit/RCConversationViewController.h>
 
 @implementation RCNDSearchResultCellViewModel
+
+- (void)showConversationViewController:(RCConversationViewController *)conversation
+                   fromViewController:(UIViewController *)viewController {
+    UINavigationController *navigation = viewController.navigationController;
+    RCConversationContainerViewController *container =
+        [RCConversationContainerViewController containerForViewController:viewController];
+    if (!container) {
+        [navigation pushViewController:conversation animated:YES];
+        return;
+    }
+    if (container.isExpanded && navigation == container.conversationListViewController.navigationController) {
+        [navigation.view endEditing:YES];
+        // 搜索及更多结果共用列表导航栈，进入详情时恢复发起搜索的列表。
+        for (UIViewController *controller in navigation.viewControllers.reverseObjectEnumerator) {
+            if ([controller isKindOfClass:[RCConversationListViewController class]]) {
+                [navigation popToViewController:controller animated:NO];
+                break;
+            }
+        }
+    }
+    [container presentConversationViewController:conversation animated:YES];
+}
 
 - (NSMutableAttributedString *)attributedTextWith:(NSString *)textString
                                   highlightedText:(NSString *)highlightedText {

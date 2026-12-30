@@ -7,7 +7,6 @@
 //
 
 #import "UITabBar+badge.h"
-#define TabbarItemNums 4.0
 #import "RCDTabBarBtn.h"
 #import "UIColor+RCColor.h"
 #import "RCDCommonDefine.h"
@@ -15,13 +14,49 @@
 
 #define RCDTabBarButtonTagFrom 888
 
+@interface RCDTabBarBadgeContainer : UIView
+@property (nonatomic, weak) UITabBar *tabBar;
+@property (nonatomic, assign) BOOL layoutPending;
+@property (nonatomic, assign) BOOL findingTabButtons;
+@end
+
+@implementation RCDTabBarBadgeContainer
+
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    if (self.findingTabButtons) {
+        return nil;
+    }
+    UIView *hit = [super hitTest:point withEvent:event];
+    return hit == self ? nil : hit;
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    [self.tabBar layoutBadges];
+}
+
+@end
+
 @implementation UITabBar (badge)
+
+- (RCDTabBarBadgeContainer *)rcd_badgeContainer {
+    RCDTabBarBadgeContainer *container = objc_getAssociatedObject(self, _cmd);
+    if (!container) {
+        container = [[RCDTabBarBadgeContainer alloc] initWithFrame:self.bounds];
+        container.tabBar = self;
+        objc_setAssociatedObject(self, _cmd, container, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [self addSubview:container];
+    }
+    return container;
+}
+
 - (void)bringBadgeToFrontOnItemIndex:(int)index {
     NSInteger tag = RCDTabBarButtonTagFrom + index;
-    RCDTabBarBtn *badge = [self viewWithTag:tag];
+    RCDTabBarBadgeContainer *container = objc_getAssociatedObject(self, @selector(rcd_badgeContainer));
+    RCDTabBarBtn *badge = [container viewWithTag:tag];
     if (badge) {
-        [badge removeFromSuperview];
-        [self addSubview:badge];
+        [container bringSubviewToFront:badge];
+        [container.superview bringSubviewToFront:container];
     }
 }
 
@@ -35,52 +70,25 @@
 
 - (void)showBadgeOnItemIndex:(int)index badgeValue:(int)badgeValue userInteractionEnabled:(BOOL)enable {
     NSInteger tag = RCDTabBarButtonTagFrom + index;
-    RCDTabBarBtn *badge = [self viewWithTag:tag];
-    CGRect decideFrame;
-    CGRect tabFrame = self.frame;
-    if (RCD_IS_IPHONEX) {
-        tabFrame.size.height = 49.0 + 34.0;
-    } else {
-        tabFrame.size.height = 49.0;
+    RCDTabBarBadgeContainer *container = [self rcd_badgeContainer];
+    RCDTabBarBtn *badge = [container viewWithTag:tag];
+    CGFloat width = badgeValue > 0 ? 16 : 10;
+    if (badgeValue >= 10 && badgeValue < 100) {
+        width = 22;
+    } else if (badgeValue >= 100 && badgeValue < 1000) {
+        width = 30;
     }
-    CGRect itemsFrame = [self getTabBarItemFrame:index];
-    if (CGRectIsEmpty(itemsFrame)) {// 老版本xcode编译到iOS26， 按照原有方式遍历
-        if (@available(iOS 26.0, *)) { // iOS26改变试图层级， 需要特殊处理
-            itemsFrame = [self getTabBarItemFrameForIOS26:index];
-        }
-    }
-   
-
-    CGFloat x = itemsFrame.origin.x + itemsFrame.size.width/2 + 4;
-    CGFloat y = 3;
-    if (badgeValue > 0) {
-        CGFloat width = 16;
-        if (badgeValue >= 10 && badgeValue < 100) {
-            width = 22;
-        } else if (badgeValue >= 100 && badgeValue < 1000) {
-            width = 30;
-        }
-        decideFrame = CGRectMake(x, y, width, 16);
-        if (@available(iOS 26.0, *)) {// iOS 26 做特别偏移
-            CGFloat offset = 0;
-            for (UIView *view in self.subviews) {
-                NSString *className = NSStringFromClass(view.class);
-                if ([className containsString:@"TabBarPlatterView"]) {
-                    offset = view.frame.origin.x;
-                    decideFrame = CGRectMake(x+offset, y+4, width, 16);
-                    break;
-                }
-            }
-          }
-    } else {
-        decideFrame = CGRectMake(x, y, 10, 10);
-    }
+    CGRect decideFrame = CGRectMake(0, 0, width, badgeValue > 0 ? 16 : 10);
     if (!badge) {
         badge = [[RCDTabBarBtn alloc] initWithFrame:decideFrame];
+        badge.tabBar = self;
+        badge.alpha = 0;
         badge.tag = tag;
-        [self addSubview:badge];
+        [container addSubview:badge];
+        [container insertSubview:badge.samllCircleView belowSubview:badge];
+        badge.samllCircleView.hidden = YES;
     }
-    [badge setFrame:decideFrame];
+    badge.bounds = (CGRect){CGPointZero, decideFrame.size};
     badge.layer.cornerRadius = badge.frame.size.height / 2;
     badge.hidden = NO;
     if (badgeValue) {
@@ -96,60 +104,173 @@
         badge.userInteractionEnabled = NO;
         badge.unreadCount = @"";
     }
+    [self layoutBadges];
 }
 
 //隐藏小红点
 - (void)hideBadgeOnItemIndex:(int)index {
-    RCDTabBarBtn *badge = [self viewWithTag:RCDTabBarButtonTagFrom + index];
+    RCDTabBarBadgeContainer *container = objc_getAssociatedObject(self, @selector(rcd_badgeContainer));
+    RCDTabBarBtn *badge = [container viewWithTag:RCDTabBarButtonTagFrom + index];
     badge.hidden = YES;
+    badge.samllCircleView.hidden = YES;
 }
 
-#pragma mark - privite
-- (CGRect)getTabBarItemFrameForIOS26:(NSInteger)targetIndex {
-    if (targetIndex == NSNotFound) {
-        return CGRectZero;
+- (void)layoutBadges {
+    RCDTabBarBadgeContainer *container = objc_getAssociatedObject(self, @selector(rcd_badgeContainer));
+    if (!container || container.layoutPending) {
+        return;
     }
-    
-    // 递归查找所有UITabBarButton
+    container.layoutPending = YES;
+    __weak UITabBar *tabBar = self;
+    // 合并同一轮布局请求，并等待系统浮动 Tab 完成子视图布局。
+    dispatch_async(dispatch_get_main_queue(), ^{
+        container.layoutPending = NO;
+        [tabBar rcd_layoutBadges];
+    });
+}
+
+- (void)rcd_layoutBadges {
+    RCDTabBarBadgeContainer *badgeContainer = objc_getAssociatedObject(self, @selector(rcd_badgeContainer));
+    BOOL hasVisibleBadge = NO;
+    for (UIView *view in badgeContainer.subviews) {
+        if ([view isKindOfClass:[RCDTabBarBtn class]]) {
+            // 拖拽及回弹期间不迁移容器或改变锚点，结束后由按钮请求刷新。
+            if (((RCDTabBarBtn *)view).badgeInteractionActive) {
+                return;
+            }
+            hasVisibleBadge |= !view.hidden;
+        }
+    }
+    if (!hasVisibleBadge || !self.window) {
+        return;
+    }
+    badgeContainer.findingTabButtons = YES;
     NSMutableArray<UIView *> *tabButtons = [NSMutableArray array];
-    [self findTabButtonsInView:self intoArray:tabButtons];
-    
-    if (targetIndex < tabButtons.count) {
-        return tabButtons[targetIndex].frame;
-    }
-    
-    return CGRectZero;
-}
-
-- (void)findTabButtonsInView:(UIView *)view intoArray:(NSMutableArray<UIView *> *)array {
-    for (UIView *subview in view.subviews) {
-        NSString *className = NSStringFromClass([subview class]);
-        NSString *targetName = @"TabBarButton";
-        if (@available(iOS 26.0, *)) {
-            targetName = @"TabButton";
-        }
-        if ([className containsString:targetName]) {
-            [array addObject:subview];
-        } else {
-            [self findTabButtonsInView:subview intoArray:array];
-        }
-    }
-}
-
-- (CGRect)getTabBarItemFrame:(NSInteger)index{
-  
-    NSInteger i = 0;
-    CGRect itemFrame = CGRectZero;
-    for (UIView *view in self.subviews) {
-        if (![NSStringFromClass([view class]) isEqualToString:@"UITabBarButton"]) {
-            continue;
-        }
-        //找到指定的tabBarItem
-        if (index == i++) {
-            itemFrame = view.frame;
+    UIView *badgeHost = nil;
+    // 红点必须在浮动按钮的玻璃合成分支之外，否则数字会被玻璃效果模糊。
+    for (UIView *container = self; container && ![container isKindOfClass:[UIWindow class]];
+         container = container.superview) {
+        NSMutableArray<UIView *> *candidates = [NSMutableArray array];
+        [self rcd_findTabButtonsInView:container hitTestRoot:container intoArray:candidates];
+        if (candidates.count == self.items.count && candidates.count > 0) {
+            [tabButtons addObjectsFromArray:candidates];
+            badgeHost = [self commonSuperviewForViews:[candidates arrayByAddingObject:self]];
             break;
         }
     }
-    return itemFrame;
+    badgeContainer.findingTabButtons = NO;
+    if (badgeHost) {
+        if (badgeContainer.superview != badgeHost) {
+            [badgeHost addSubview:badgeContainer];
+        }
+        if (!CGRectEqualToRect(badgeContainer.frame, badgeHost.bounds)) {
+            badgeContainer.frame = badgeHost.bounds;
+        }
+        if (badgeHost.subviews.lastObject != badgeContainer) {
+            [badgeHost bringSubviewToFront:badgeContainer];
+        }
+    }
+    [self sortTabButtons:tabButtons];
+    for (NSInteger index = 0; index < self.items.count; index++) {
+        RCDTabBarBtn *badge = [badgeContainer viewWithTag:RCDTabBarButtonTagFrom + index];
+        if (!badge || badge.hidden) {
+            continue;
+        }
+        UIView *icon = index < tabButtons.count ? [self badgeIconInView:tabButtons[index]] : nil;
+        CGRect iconFrame = icon ? [icon convertRect:icon.bounds toView:badgeContainer] : CGRectZero;
+        badge.alpha = CGRectIsEmpty(iconFrame) ? 0 : 1;
+        if (CGRectIsEmpty(iconFrame)) {
+            continue;
+        }
+        CGRect frame = badge.frame;
+        frame.origin = CGPointMake(CGRectGetMaxX(iconFrame) - 6, CGRectGetMinY(iconFrame) - 4);
+        if (!CGRectEqualToRect(badge.frame, frame)) {
+            badge.frame = frame;
+        }
+        badge.samllCircleView.center = badge.center;
+    }
+}
+
+- (void)sortTabButtons:(NSMutableArray<UIView *> *)tabButtons {
+    if (tabButtons.count < 2) {
+        return;
+    }
+    CGRect extent = CGRectNull;
+    for (UIView *button in tabButtons) {
+        extent = CGRectUnion(extent, [button convertRect:button.bounds toView:self]);
+    }
+    BOOL vertical = CGRectGetHeight(extent) > CGRectGetWidth(extent);
+    BOOL rightToLeft = self.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    [tabButtons sortUsingComparator:^NSComparisonResult(UIView *left, UIView *right) {
+        CGPoint leftCenter = [left.superview convertPoint:left.center toView:self];
+        CGPoint rightCenter = [right.superview convertPoint:right.center toView:self];
+        CGFloat leftValue = vertical ? leftCenter.y : leftCenter.x;
+        CGFloat rightValue = vertical ? rightCenter.y : rightCenter.x;
+        if (leftValue == rightValue) {
+            return NSOrderedSame;
+        }
+        BOOL ascending = leftValue < rightValue;
+        if (!vertical && rightToLeft) {
+            ascending = !ascending;
+        }
+        return ascending ? NSOrderedAscending : NSOrderedDescending;
+    }];
+}
+
+- (UIView *)commonSuperviewForViews:(NSArray<UIView *> *)views {
+    UIView *candidate = views.firstObject.superview;
+    while (candidate) {
+        BOOL containsAll = YES;
+        for (UIView *view in views) {
+            if (view != candidate && ![view isDescendantOfView:candidate]) {
+                containsAll = NO;
+                break;
+            }
+        }
+        if (containsAll) {
+            return candidate;
+        }
+        candidate = candidate.superview;
+    }
+    return nil;
+}
+
+- (UIView *)badgeIconInView:(UIView *)view {
+    if (view.hidden || view.alpha == 0) {
+        return nil;
+    }
+    if ([view isKindOfClass:[UIImageView class]] && ((UIImageView *)view).image) {
+        return view;
+    }
+    for (UIView *subview in view.subviews) {
+        UIView *icon = [self badgeIconInView:subview];
+        if (icon) {
+            return icon;
+        }
+    }
+    return nil;
+}
+
+- (void)rcd_findTabButtonsInView:(UIView *)view
+                   hitTestRoot:(UIView *)root
+                     intoArray:(NSMutableArray<UIView *> *)array {
+    for (UIView *subview in view.subviews) {
+        if ([subview isKindOfClass:[RCDTabBarBadgeContainer class]] || subview.hidden || subview.alpha == 0) {
+            continue;
+        }
+        NSString *className = NSStringFromClass(subview.class);
+        if ([className isEqualToString:@"UITabBarButton"] || [className isEqualToString:@"_UITabButton"]) {
+            // 系统同时保留选中态副本；仅使用实际接收触摸的按钮，避免重复计入同一 Tab。
+            CGPoint center = [subview convertPoint:CGPointMake(CGRectGetMidX(subview.bounds),
+                                                              CGRectGetMidY(subview.bounds))
+                                            toView:root];
+            UIView *hit = [root hitTest:center withEvent:nil];
+            if (hit == subview || [hit isDescendantOfView:subview]) {
+                [array addObject:subview];
+            }
+        } else {
+            [self rcd_findTabButtonsInView:subview hitTestRoot:root intoArray:array];
+        }
+    }
 }
 @end

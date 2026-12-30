@@ -8,7 +8,9 @@
 
 #import "RCUViewModelManager.h"
 #import <RongIMKit/RongIMKit.h>
+#if !TARGET_OS_SIMULATOR
 #import <RongCallKit/RongCallKit.h>
+#endif
 #import "RCDSearchHistoryMessageController.h"
 #import "RCUChatViewController.h"
 #import "RCUGroupNotificationMessage.h"
@@ -59,7 +61,6 @@
     [[RCIM sharedRCIM] sendMessage:ConversationType_GROUP targetId:group.groupId content:message pushContent:nil pushData:nil success:nil error:nil];
     RCUChatViewController *conversationVC = [[RCUChatViewController alloc] initWithConversationType:ConversationType_GROUP targetId:group.groupId];
     conversationVC.needPopToRootView = YES;
-    conversationVC.hidesBottomBarWhenPushed = YES;
     [inViewController.navigationController pushViewController:conversationVC animated:YES];
     if (processCode == RC_GROUP_NEED_INVITEE_ACCEPT) {
         [RCAlertView showAlertController:nil message:RCLocalizedString(@"CreateSuccessAndNeedInviteeAcceptTip") hiddenAfterDelay:2];
@@ -82,6 +83,7 @@
                 chatVC.targetId = viewModel.targetId;
                 [viewModel.responder.navigationController pushViewController:chatVC animated:YES];
             }];
+#if !TARGET_OS_SIMULATOR
             RCButtonItem *voiceItem = [RCButtonItem itemWithTitle:RCDLocalizedString(@"voice_call")
                                                        titleColor:RCDynamicColor(@"primary_color", @"0x111f2c", @"0xD3E1EE")
                                                   backgroundColor:RCDynamicColor(@"common_background_color", @"0xffffff", @"0x3C3C3C")];
@@ -107,6 +109,7 @@
                 [list insertObject:voiceItem atIndex:1];
                 [list insertObject:videoItem atIndex:2];
             }
+#endif
         }
         return list;
     }

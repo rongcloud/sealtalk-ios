@@ -177,7 +177,9 @@ static AFHTTPSessionManager *manager;
             if (dic && [dic isKindOfClass:[NSDictionary class]]) {
                 result.errorCode = [dic[@"code"] integerValue];
                 result.content = dic[@"msg"];
-                if (result.errorCode == 10000 || result.errorCode == 1000) {
+                // Token 恢复流程负责三次重试和最终提示，旧请求也由该流程丢弃。
+                BOOL isTokenRequest = [task.originalRequest.URL.path hasSuffix:@"/user/get_token"];
+                if (!isTokenRequest && (result.errorCode == 10000 || result.errorCode == 1000)) {
                     [[NSNotificationCenter defaultCenter] postNotificationName:RCDLoginCookieExpiredNotification object:nil];
                 }
             }

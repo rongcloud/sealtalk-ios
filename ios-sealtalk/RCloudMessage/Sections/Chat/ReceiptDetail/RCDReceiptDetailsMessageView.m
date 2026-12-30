@@ -163,7 +163,8 @@ NS_ASSUME_NONNULL_BEGIN
     // 根据消息类型分别处理
     if ([self.message.content isKindOfClass:[RCTextMessage class]]) {
         [self setupTextMessageContent];
-    } else if ([self.message.content isKindOfClass:[RCImageMessage class]]) {
+    } else if (([self.message.content isKindOfClass:RCImageV2Message.class] ||
+                [self.message.content isKindOfClass:[RCImageMessage class]])) {
         [self setupImageMessageContent];
     } else if ([self.message.content isKindOfClass:[RCSightMessage class]]) {
         [self setupSightMessageContent];
@@ -195,11 +196,20 @@ NS_ASSUME_NONNULL_BEGIN
     RCImageMessage *imageMessage = (RCImageMessage *)self.message.content;
     self.messageImageView = [[UIImageView alloc] init];
     [self configureImageViewStyle:self.messageImageView];
-    
-    if (imageMessage.thumbnailImage) {
+
+    if ([self.message.content isKindOfClass:RCImageV2Message.class]) {
+        RCImageV2Message *content = (RCImageV2Message *)self.message.content;
+        for (RCImageInfo *image in content.images) {
+            if (image.type == RCImageTypeSmall && image.localPath.length) {
+                self.messageImageView.image =
+                    [UIImage imageWithContentsOfFile:image.localPath];
+                break;
+            }
+        }
+    } else if (imageMessage.thumbnailImage) {
         self.messageImageView.image = imageMessage.thumbnailImage;
     }
-    
+
     [self.contentView addSubview:self.messageImageView];
 }
 

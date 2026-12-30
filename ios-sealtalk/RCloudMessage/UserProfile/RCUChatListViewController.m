@@ -10,6 +10,7 @@
 #import "KxMenu.h"
 #import "RCUChatViewController.h"
 #import "RCDCommonString.h"
+#import "RCDUtilities.h"
 #import "UIViewController+RCN.h"
 #import "RCNDScannerViewController.h"
 #import "RCDNavigationViewController.h"
@@ -29,7 +30,8 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     [self configureBackground];
-    self.edgesForExtendedLayout = UIRectEdgeNone;
+    // 侧边 Tab 布局由容器和安全区域管理，避免内容视图被按底部 Tab 高度裁剪。
+    self.edgesForExtendedLayout = UIRectEdgeAll;
 }
 
 - (void)configureBackground {
@@ -52,10 +54,8 @@
     self.restoreNaviBar = YES;
     NSUserDefaults *userDefault = [NSUserDefaults standardUserDefaults];
     RCKitConfigCenter.message.enableQuoteV2 = [userDefault boolForKey:RCDDebugEnableQuoteV2Key];
-    id quoteWhiteList = [userDefault objectForKey:RCDDebugQuoteMessageTypeWhiteListKey];
-    if ([quoteWhiteList isKindOfClass:[NSArray class]]) {
-        RCKitConfigCenter.message.quoteMessageTypeWhiteList = [quoteWhiteList copy];
-    }
+    RCKitConfigCenter.message.enableThreadMessage = [userDefault boolForKey:RCDDebugEnableThreadMessageKey];
+    RCKitConfigCenter.message.quoteMessageTypeWhiteList = [RCDUtilities quoteMessageTypeWhiteList];
     [self rcn_configureTransparentNavigationBar];
 }
 
@@ -66,13 +66,14 @@
     }
 }
 
-- (void)pushChatVC:(RCConversationModel *)model {
+- (RCConversationViewController *)conversationViewControllerForModel:(RCConversationModel *)model {
     NSUserDefaults *userDefault = [NSUserDefaults standardUserDefaults];
     BOOL enable = [[userDefault valueForKey:RCDDebugDisableSystemEmoji] boolValue];
     
     RCUChatViewController *chatVC = [[RCUChatViewController alloc] init];
     chatVC.conversationType = model.conversationType;
     chatVC.targetId = model.targetId;
+    chatVC.channelId = model.channelId;
     chatVC.title = model.conversationTitle;
     if (model.conversationModelType == RC_CONVERSATION_MODEL_TYPE_NORMAL) {
         chatVC.unReadMessage = model.unreadMessageCount;
@@ -90,7 +91,7 @@
     }
     
     chatVC.disableSystemEmoji = enable;
-    [self.navigationController pushViewController:chatVC animated:YES];
+    return chatVC;
 }
 
 
@@ -103,7 +104,7 @@
     RCSelectUserViewModel *vm = [RCSelectUserViewModel viewModelWithType:RCSelectUserTypeCreateGroup groupId:nil];
     RCSelectUserViewController *vc = [[RCSelectUserViewController alloc] initWithViewModel:vm];
     
-    [self.navigationController pushViewController:vc animated:YES];
+    [self showMenuViewController:vc];
 }
 
 - (void)onSelectedTableRow:(RCConversationModelType)conversationModelType
@@ -128,7 +129,7 @@
 - (void)pushAddFriend:(id)sender {
     RCUserSearchViewModel *vm = [[RCUserSearchViewModel alloc] init];
     RCUserSearchViewController *addFriendListVC = [[RCUserSearchViewController alloc] initWithViewModel:vm];
-    [self.navigationController pushViewController:addFriendListVC animated:YES];
+    [self showMenuViewController:addFriendListVC];
 }
 
 - (void)showMenu {
@@ -156,14 +157,17 @@
                       target:self
                       action:@selector(showScanView)]
     ];
-    CGRect navigationBarRect = self.navigationController.navigationBar.frame;
-    CGRect targetFrame = CGRectMake(self.view.frame.size.width - 30, navigationBarRect.origin.y-navigationBarRect.size.height-24, 100, 80);
-    if ([RCKitUtility isRTL]) {
-        targetFrame = CGRectMake(30, navigationBarRect.origin.y-navigationBarRect.size.height-24, 100, 80);
+    UIBarButtonItem *addButtonItem = self.navigationItem.rightBarButtonItems.firstObject;
+    UIView *addButton = addButtonItem.customView;
+    // 系统侧栏的 Tab 容器会穿透触摸，菜单遮罩必须由当前窗口承载。
+    UIWindow *window = addButton.window ?: self.view.window;
+    if (!window) {
+        return;
     }
+    CGRect targetFrame = [addButton convertRect:addButton.bounds toView:window];
     [KxMenu setTintColor:RCDYCOLOR(0xFFFFFF, 0x000000)];
     [KxMenu setTitleFont:[UIFont systemFontOfSize:14]];
-    [KxMenu showMenuInView:self.tabBarController.tabBar.superview
+    [KxMenu showMenuInView:window
                   fromRect:targetFrame
                  menuItems:menuItems];
 }
@@ -180,7 +184,7 @@
 
 - (void)showOpenClawAssistant {
     RCDOpenClawIntroViewController *vc = [[RCDOpenClawIntroViewController alloc] init];
-    [self.navigationController pushViewController:vc animated:YES];
+    [self showMenuViewController:vc];
 }
 
 #pragma mark - RCNDScannerViewModelDelegate
@@ -199,7 +203,7 @@
     chatVC.targetId = groupId;
     chatVC.title = title;
     chatVC.conversationType = ConversationType_GROUP;
-    [self.navigationController pushViewController:chatVC animated:YES];
+    [self showConversationViewController:chatVC animated:YES];
 }
 
 - (void)showGroupJoinViewInQRCode:(RCGroupInfo *)info {

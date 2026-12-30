@@ -46,6 +46,10 @@
     if (press.state == UIGestureRecognizerStateEnded) {
         return;
     } else if (press.state == UIGestureRecognizerStateBegan) {
+        if ([self.currentPreviewMessage isKindOfClass:RCImageV2Message.class]) {
+            [super longPressed:sender];
+            return;
+        }
         if (![self getCurrentPreviewImageData]) {
             return;
         }
@@ -56,7 +60,7 @@
         }
         [RCActionSheetView showActionSheetView:nil cellArray:actions cancelTitle:RCDLocalizedString(@"cancel") selectedBlock:^(NSInteger index) {
             if (index == 0) {
-                [self saveImage];
+                [self savePreviewImage];
             }else{
                 if ([[RCIM sharedRCIM] currentDataSourceType] == RCDataSourceTypeInfoManagement) {
                     [self.scannerViewModel identifyQRCode:info];
@@ -71,8 +75,8 @@
 }
 
 #pragma mark - private
-- (void)saveImage {
-    [RCDUtilities savePhotosAlbumWithImage:[UIImage imageWithData:[self getCurrentPreviewImageData]] authorizationStatusBlock:^{
+- (void)savePreviewImage {
+    [RCDUtilities savePhotosAlbumWithImageData:[self getCurrentPreviewImageData] authorizationStatusBlock:^{
         [RCAlertView showAlertController:RCLocalizedString(@"AccessRightTitle")
                                  message:RCLocalizedString(@"photoAccessRight")
                              cancelTitle:RCLocalizedString(@"OK")
@@ -96,15 +100,20 @@
 
 #pragma mark - helper
 - (NSData *)getCurrentPreviewImageData {
+    RCMessageContent *content = self.currentPreviewMessage;
+    if (![content isKindOfClass:RCImageMessage.class]) {
+        return nil;
+    }
+    RCImageMessage *image = (RCImageMessage *)content;
     NSData *imageData;
-    if (self.currentPreviewImage.localPath.length > 0) {
-        NSString *path = [RCUtilities getCorrectedFilePath:self.currentPreviewImage.localPath];
+    if (image.localPath.length > 0) {
+        NSString *path = [RCUtilities getCorrectedFilePath:image.localPath];
         if ([[NSFileManager defaultManager] fileExistsAtPath:path]) {
             imageData = [[NSData alloc] initWithContentsOfFile:path];
         }
     }
     if (!imageData) {
-        imageData = [RCKitUtility getImageDataForURLString:self.currentPreviewImage.imageUrl];
+        imageData = [RCKitUtility getImageDataForURLString:image.imageUrl];
     }
     return imageData;
 }

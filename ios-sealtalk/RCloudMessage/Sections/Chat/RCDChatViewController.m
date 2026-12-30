@@ -67,6 +67,7 @@
 #import "RCDReceiptDetailsMessageView.h"
 #import "RCNDQRForwardConversationViewController.h"
 #import "RCDNavigationViewController.h"
+#import "RCNDMainTabBarViewController.h"
 
 static const NSInteger kRealTimeMaxParticipants = 5; // 实时位置支持的最大共享人数
 static const char *kRealTimeLocationKey = "kRealTimeLocationKey";
@@ -97,6 +98,9 @@ static BOOL RCDContactCardReferenceEnabled(void) {
 @property (nonatomic, copy) NSString *leftBackTitle;
 @property (nonatomic, assign) BOOL updateRightNaviBar;
 @property (nonatomic, strong) UIImageView *imageViewBG;
+@property (nonatomic, strong) RCDChatTitleAlertView *fraudPreventionTipsView;
+@property (nonatomic, strong) UIBarButtonItem *fullScreenHiddenSettingsItem;
+@property (nonatomic, assign) BOOL settingsItemWasHidden;
 @end
 
 @implementation RCDChatViewController
@@ -130,7 +134,6 @@ static BOOL RCDContactCardReferenceEnabled(void) {
     self.disableSystemEmoji = enable;
     
     self.needDeleteRemoteMessage = ![DEFAULTS boolForKey:RCDDebugDisableDeleteRemoteMessage];
-    self.hidesBottomBarWhenPushed = YES; 
 
 }
 
@@ -150,6 +153,13 @@ static BOOL RCDContactCardReferenceEnabled(void) {
     self.updateRightNaviBar = YES;
     self.loading = NO;
     self.enableSaveNewPhotoToLocalSystem = YES;
+#if defined(__IPHONE_27_1)
+    if (@available(iOS 27.1, *)) {
+        [self registerForTraitChanges:UITraitCollection.systemTraitsAffectingVerticalBarEdge
+                          withTarget:self.view
+                              action:@selector(setNeedsLayout)];
+    }
+#endif
     [self notifyUpdateUnreadMessageCount];
     [self addOtherPluginBoard];
 
@@ -187,6 +197,32 @@ static BOOL RCDContactCardReferenceEnabled(void) {
     NSNumber *hidePortrait = [userDefault valueForKey:RCDDebugHidePortraitEnable];
     self.hidePortrait = [hidePortrait boolValue];
     [self clearMiddleViewControllers];
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    if (!self.allowsMessageCellSelection &&
+        ([self shouldHideBackNavigationTitle] || [self.leftBackTitle isEqualToString:@""])) {
+        [self setLeftNavigationItem];
+    }
+    [self updateFraudPreventionTipsSafeAreaFrame];
+}
+
+- (void)updateFraudPreventionTipsSafeAreaFrame {
+    if (self.fraudPreventionTipsView.superview != self.view) {
+        return;
+    }
+    CGRect safeFrame = self.view.safeAreaLayoutGuide.layoutFrame;
+    self.fraudPreventionTipsView.frame = CGRectMake(CGRectGetMinX(safeFrame), CGRectGetMinY(safeFrame),
+                                                   CGRectGetWidth(safeFrame), FRAUD_PREVENTION_TIPS_HEIGHT);
+
+    CGRect collectionFrame = self.conversationMessageCollectionView.frame;
+    CGFloat collectionBottom = CGRectGetMaxY(collectionFrame);
+    collectionFrame.origin.y = CGRectGetMaxY(self.fraudPreventionTipsView.frame);
+    collectionFrame.size.height = MAX(0, collectionBottom - CGRectGetMinY(collectionFrame));
+    if (!CGRectEqualToRect(collectionFrame, self.conversationMessageCollectionView.frame)) {
+        self.conversationMessageCollectionView.frame = collectionFrame;
+    }
 }
 
 - (void)clearMiddleViewControllers {
@@ -372,9 +408,11 @@ static BOOL RCDContactCardReferenceEnabled(void) {
     vc.image = image;
     __weak typeof(self) weakSelf = self;
     vc.sendBlock = ^(BOOL isFull) {
-        RCImageMessage *imageMsg = [RCImageMessage messageWithImage:image];
-        imageMsg.full = isFull;
-        [weakSelf sendMessage:imageMsg pushContent:nil];
+      RCMediaMessageContent *imageMsg =
+          [RCDUtilities imageMessageWithImage:image original:isFull];
+      if (imageMsg) {
+          [weakSelf sendMessage:imageMsg pushContent:nil];
+      }
     };
     vc.modalPresentationStyle = UIModalPresentationFullScreen;
     [self.navigationController presentViewController:vc animated:YES completion:nil];
@@ -570,23 +608,26 @@ static BOOL RCDContactCardReferenceEnabled(void) {
     if ([messageContent isMemberOfClass:[RCTextMessage class]] ||
         [messageContent isMemberOfClass:[RCVoiceMessage class]] ||
         [messageContent isMemberOfClass:[RCHQVoiceMessage class]] ||
+        [messageContent isKindOfClass:RCImageV2Message.class] ||
         [messageContent isMemberOfClass:[RCImageMessage class]] ||
         [messageContent isMemberOfClass:[RCGIFMessage class]] ||
         [messageContent isMemberOfClass:[RCSightMessage class]] ||
         [messageContent isMemberOfClass:[RCReferenceMessage class]]) {
-        
+
         BOOL enableAudit = [DEFAULTS boolForKey:RCDDebugMessageAuditTypeKey];
-        NSString *auditProject = [DEFAULTS stringForKey:RCDDebugMessageAuditProjectKey];
-        NSString *auditStrategy = [DEFAULTS stringForKey:RCDDebugMessageAuditStrategyKey];
-        
+        NSString *auditProject =
+            [DEFAULTS stringForKey:RCDDebugMessageAuditProjectKey];
+        NSString *auditStrategy =
+            [DEFAULTS stringForKey:RCDDebugMessageAuditStrategyKey];
+
         RCMessageAuditInfo *auditInfo = [[RCMessageAuditInfo alloc] init];
-        auditInfo.auditType = enableAudit ? RCMessageAuditTypeAllow : RCMessageAuditTypeDisallow;
+        auditInfo.auditType =
+            enableAudit ? RCMessageAuditTypeAllow : RCMessageAuditTypeDisallow;
         auditInfo.project = auditProject;
         auditInfo.strategy = auditStrategy;
         messageContent.auditInfo = auditInfo;
     }
 
-    
     if (messageContent.mentionedInfo && messageContent.mentionedInfo.userIdList) {
         for (int i = 0; i < messageContent.mentionedInfo.userIdList.count; i++) {
             NSString *userId = messageContent.mentionedInfo.userIdList[i];
@@ -736,6 +777,9 @@ static BOOL RCDContactCardReferenceEnabled(void) {
         [super notifyUpdateUnreadMessageCount];
         return;
     }
+    if (self.updateRightNaviBar) {
+        [super notifyUpdateUnreadMessageCount];
+    }
     [self setLeftNavigationItem];
     
     if (self.updateRightNaviBar) {
@@ -766,6 +810,10 @@ static BOOL RCDContactCardReferenceEnabled(void) {
 - (CGSize)collectionView:(UICollectionView *)collectionView
                   layout:(UICollectionViewLayout *)collectionViewLayout
   sizeForItemAtIndexPath:(NSIndexPath *)indexPath {
+    // 删除消息时，布局仍可能按删除前的下标查询尺寸。
+    if ((NSUInteger)indexPath.row >= self.conversationDataRepository.count) {
+        return CGSizeZero;
+    }
     RCMessageModel *model = [self.conversationDataRepository objectAtIndex:indexPath.row];
     if ([model.content isKindOfClass:[RCDGroupNotificationMessage class]]) {
         RCDGroupNotificationMessage *groupNotif = (RCDGroupNotificationMessage *)model.content;
@@ -811,6 +859,9 @@ static BOOL RCDContactCardReferenceEnabled(void) {
  *  不添加rightBarButtonItemClicked事件，则使用默认实现。
  */
 - (void)rightBarButtonItemClicked:(id)sender {
+    if (self.fullScreenEditView) {
+        return;
+    }
     if (self.conversationType == ConversationType_PRIVATE) {
         RCDOpenClawBot *bot = [RCDOpenClawBotManager botWithBotId:self.targetId];
         if (bot) {
@@ -1071,16 +1122,35 @@ static BOOL RCDContactCardReferenceEnabled(void) {
     });
 }
 
+- (BOOL)shouldHideBackNavigationTitle {
+#if defined(__IPHONE_27_1)
+    if (@available(iOS 27.1, *)) {
+        if (self.traitCollection.verticalBarEdge != UIVerticalBarEdgeUnspecified) {
+            return YES;
+        }
+    }
+#endif
+    UIWindow *window = self.view.window ?: self.navigationController.view.window;
+    return [RCNDMainTabBarViewController hasDuoDivisionInWindow:window];
+}
+
 - (void)setLeftNavigationItem {
-    int count = [RCDUtilities getTotalUnreadCount];
-    NSString *backString = nil;
+    RCConversationContainerViewController *container = [RCConversationContainerViewController containerForViewController:self];
+    if (container.isExpanded && container.currentConversationViewController == self &&
+        self.navigationController.viewControllers.firstObject == self) {
+        self.leftBackTitle = nil;
+        return;
+    }
+    BOOL hidesBackTitle = [self shouldHideBackNavigationTitle];
+    int count = hidesBackTitle ? 0 : [RCDUtilities getTotalUnreadCount];
+    NSString *backString = hidesBackTitle ? @"" : nil;
     if (self.conversationType != ConversationType_CHATROOM) {
         if (count > 0 && count < 100) {
-            backString = [NSString stringWithFormat:@"(%d)", count];
+            backString = [NSString stringWithFormat:@"%d", count];
         }else if (count >= 100 && count < 1000) {
             backString = @"99+";
         } else if (count >= 1000) {
-            backString = [NSString stringWithFormat:@"(...)"];
+            backString = [NSString stringWithFormat:@"..."];
         }
     }
     if ([self.leftBackTitle isEqualToString:backString]) {
@@ -1090,14 +1160,53 @@ static BOOL RCDContactCardReferenceEnabled(void) {
     UIImage *img = RCResourceImage(@"navigator_btn_back");
     img = [RCDSemanticContext imageflippedForRTL:img];
     rcd_dispatch_main_async_safe(^{
-        [self.navigationItem setLeftBarButtonItems:[RCKitUtility getLeftNavigationItems:img title:backString target:self action:@selector(leftBarButtonItemPressed:)]];
-    })
+        NSArray<UIBarButtonItem *> *items = [RCKitUtility getLeftNavigationItems:img
+                                                                         title:backString
+                                                                        target:self
+                                                                        action:@selector(leftBarButtonItemPressed:)];
+        if (hidesBackTitle) {
+            items.firstObject.customView.accessibilityLabel = RCLocalizedString(@"Back");
+        }
+        [self.navigationItem setLeftBarButtonItems:items];
+    });
+}
+
+- (void)fullScreenEditStateDidChange:(BOOL)isFullScreenEdit {
+    [super fullScreenEditStateDidChange:isFullScreenEdit];
+    [self updateSettingsItemForFullScreenEdit];
+}
+
+- (void)updateSettingsItemForFullScreenEdit {
+#if defined(__IPHONE_16_0)
+    if (@available(iOS 16.0, *)) {
+        if (self.fullScreenHiddenSettingsItem) {
+            self.fullScreenHiddenSettingsItem.hidden = self.settingsItemWasHidden;
+            self.fullScreenHiddenSettingsItem = nil;
+        }
+        UIBarButtonItem *item = self.navigationItem.rightBarButtonItem;
+        if (self.fullScreenEditView && item) {
+            self.fullScreenHiddenSettingsItem = item;
+            self.settingsItemWasHidden = item.hidden;
+            item.hidden = YES;
+        }
+    }
+#endif
 }
 
 - (void)setRightNavigationItem:(UIImage *)image{
     rcd_dispatch_main_async_safe(^{
-        RCDUIBarButtonItem *rightBtn = [[RCDUIBarButtonItem alloc] initContainImage:image target:self action:@selector(rightBarButtonItemClicked:)];
+        if (!image) {
+            self.navigationItem.rightBarButtonItem = nil;
+            [self updateSettingsItemForFullScreenEdit];
+            return;
+        }
+        UIBarButtonItem *rightBtn = [[UIBarButtonItem alloc] initWithImage:image
+                                                                     style:UIBarButtonItemStylePlain
+                                                                    target:self
+                                                                    action:@selector(rightBarButtonItemClicked:)];
+        rightBtn.title = RCDLocalizedString(@"settings");
         self.navigationItem.rightBarButtonItem = rightBtn;
+        [self updateSettingsItemForFullScreenEdit];
     });
 }
 
@@ -1113,7 +1222,8 @@ static BOOL RCDContactCardReferenceEnabled(void) {
 
 - (void)popupChatViewController {
     [self.realTimeLocation removeRealTimeLocationObserver:self];
-    if (self.needPopToRootView == YES) {
+    RCConversationContainerViewController *container = [RCConversationContainerViewController containerForViewController:self];
+    if (self.needPopToRootView && container.currentConversationViewController != self) {
         [self.navigationController popToRootViewControllerAnimated:YES];
     } else {
         [super leftBarButtonItemPressed:nil];
@@ -1286,17 +1396,10 @@ static BOOL RCDContactCardReferenceEnabled(void) {
 // 创建防欺诈提示条
 - (void)setupFraudPreventionTipsView {
     RCDChatTitleAlertView *alertView = [[RCDChatTitleAlertView alloc] initWithTitleAlertMessage:RCDLocalizedString(@"Fraud_Prevention_Tips")];
+    self.fraudPreventionTipsView = alertView;
     [self.view addSubview:alertView];
 
-    CGFloat topHeight = [self statusBarHeight] +
-                                      CGRectGetMaxY(self.navigationController.navigationBar.bounds);
-
-    alertView.frame = CGRectMake(0, topHeight, self.view.frame.size.width, FRAUD_PREVENTION_TIPS_HEIGHT);
-
-    CGRect collectionFrame = self.conversationMessageCollectionView.frame;
-    collectionFrame.origin.y = alertView.frame.size.height + alertView.frame.origin.y;
-    collectionFrame.size.height = collectionFrame.size.height - alertView.frame.size.height;
-    self.conversationMessageCollectionView.frame = collectionFrame;
+    [self.view setNeedsLayout];
 }
 
 - (CGFloat)statusBarHeight {

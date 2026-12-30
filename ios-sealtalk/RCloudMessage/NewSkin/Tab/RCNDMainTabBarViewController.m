@@ -38,7 +38,7 @@
 extern NSString *const RCDDebugMessageDisableUserInfoEntrust;
 static NSInteger RCD_MAIN_TAB_INDEX = 0;
 extern NSString * const RCUChatViewControllerCleanMessage;
-@interface RCNDMainTabBarViewController ()<RCFriendListViewModelDelegate,RCMyGroupsViewModelDelegate>
+@interface RCNDMainTabBarViewController ()<RCFriendListViewModelDelegate,RCMyGroupsViewModelDelegate, RCConversationContainerViewControllerDelegate>
 
 @property NSUInteger previousIndex;
 
@@ -53,6 +53,7 @@ extern NSString * const RCUChatViewControllerCleanMessage;
 @property (nonatomic, assign) BOOL ultraGroupEnable;
 
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *openClawGroupManagePermissions;
+@property (nonatomic, strong) RCConversationContainerViewController *homeConversationContainer;
 @end
 
 @implementation RCNDMainTabBarViewController
@@ -107,7 +108,34 @@ extern NSString * const RCUChatViewControllerCleanMessage;
 }
 
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations{
+    // Duo 内屏由系统管理旋转，竖屏声明限制外屏及普通 iPhone。
     return UIInterfaceOrientationMaskPortrait;
+}
+
++ (BOOL)hasDuoDivisionInWindow:(UIWindow *)window {
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        UIView *rootView = window.rootViewController.view;
+        return [rootView reservedRegionsOfKind:UIViewReservedRegionKind.divisionRegionKind
+                                      options:UIViewReservedRegionQueryOptionsIncludeInactive].count > 0;
+    }
+#endif
+    return NO;
+}
+
+- (BOOL)conversationContainer:(RCConversationContainerViewController *)container shouldExpandForSize:(CGSize)size {
+    return size.width > size.height &&
+        [RCNDMainTabBarViewController hasDuoDivisionInWindow:container.view.window];
+}
+
+- (void)conversationContainer:(RCConversationContainerViewController *)container didChangeExpanded:(BOOL)expanded {
+#if defined(__IPHONE_18_0)
+    if (@available(iOS 18.0, *)) {
+        if (self.selectedViewController == container) {
+            [self setTabBarHidden:!expanded && container.currentConversationViewController != nil animated:NO];
+        }
+    }
+#endif
 }
 
 - (void)viewWillLayoutSubviews {
@@ -131,16 +159,36 @@ extern NSString * const RCUChatViewControllerCleanMessage;
 
 - (NSArray *)createViewControllers:(BOOL)enableInfoManage {
     NSArray *viewControllers = nil;
-    UIViewController *chatVC = nil;
+    RCDChatListViewController *chatVC = nil;
     if (enableInfoManage) {
         chatVC = [[RCUChatListViewController alloc] init];
     } else {
         chatVC = [[RCDChatListViewController alloc] init];
     }
-    RCDNavigationViewController *naviChatVC = [self navigationWithRootVC:chatVC
-                                                                   title: RCDLocalizedString(@"Messages")
-                                                               imageName:@"chat_list_unselect"
-                                                         selectImageName:@"chat_list_select"];
+    UIViewController *home = nil;
+#if defined(__IPHONE_18_0)
+    if (@available(iOS 18.0, *)) {
+        // 紧凑容器通过详情列展示会话，需要 TabBar 控制器的显隐 API。
+        RCConversationContainerViewController *container = [[RCConversationContainerViewController alloc]
+            initWithConversationListViewController:chatVC];
+        container.delegate = self;
+        __weak RCDChatListViewController *weakChatList = chatVC;
+        container.conversationViewControllerFactory = ^RCConversationViewController *(RCConversationModel *model) {
+            return [weakChatList conversationViewControllerForModel:model];
+        };
+        container.navigationControllerFactory = ^UINavigationController *(UIViewController *root) {
+            return [[RCDNavigationViewController alloc] initWithRootViewController:root];
+        };
+        self.homeConversationContainer = container;
+        home = container;
+    }
+#endif
+    if (!home) {
+        home = [[RCDNavigationViewController alloc] initWithRootViewController:chatVC];
+    }
+    home.tabBarItem.title = RCDLocalizedString(@"Messages");
+    home.tabBarItem.image = [[UIImage imageNamed:@"chat_list_unselect"] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+    home.tabBarItem.selectedImage = [[UIImage imageNamed:@"chat_list_select"] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
     
     UIViewController *contactVC = nil;
     if (enableInfoManage) {
@@ -176,11 +224,25 @@ extern NSString * const RCUChatViewControllerCleanMessage;
                                                                           imageName:@"ultra_unselect"
                                                                     selectImageName:@"ultra_select"];
         
-        viewControllers = @[naviChatVC, naviUltraGroupVC, naviDiscoveryVC, naviContactVC, naviMeVC ];
+        viewControllers = @[home, naviUltraGroupVC, naviDiscoveryVC, naviContactVC, naviMeVC ];
     } else {
-        viewControllers = @[naviChatVC, naviDiscoveryVC, naviContactVC,  naviMeVC ];
+        viewControllers = @[home, naviDiscoveryVC, naviContactVC, naviMeVC ];
     }
     return viewControllers;
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self.tabBar layoutBadges];
+}
+
+- (void)viewWillTransitionToSize:(CGSize)size
+      withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
+    [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
+    __weak typeof(self) weakSelf = self;
+    [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+        [weakSelf.tabBar layoutBadges];
+    }];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -190,18 +252,13 @@ extern NSString * const RCUChatViewControllerCleanMessage;
 
 - (void)updateBadgeValueForTabBarItem {
     dispatch_async(dispatch_get_main_queue(), ^{
-        [self.viewControllers
-         enumerateObjectsUsingBlock:^(__kindof UIViewController *_Nonnull objNavi, NSUInteger idx, BOOL *_Nonnull stop) {
-            if([objNavi isKindOfClass:[UINavigationController class]]) {
-                UINavigationController *navi = (UINavigationController *)objNavi;
-                UIViewController *obj = [navi.childViewControllers firstObject];
-                if ([obj isKindOfClass:[RCUChatListViewController class]]) {
-                    RCUChatListViewController *chatListVC = (RCUChatListViewController *)obj;
-                    [chatListVC updateBadgeValueForTabBarItem];
-                    *stop = YES;
-                }
-            }
-        }];
+        UIViewController *chatList = self.homeConversationContainer.conversationListViewController;
+        if (!chatList && [self.viewControllers.firstObject isKindOfClass:[UINavigationController class]]) {
+            chatList = ((UINavigationController *)self.viewControllers.firstObject).viewControllers.firstObject;
+        }
+        if ([chatList isKindOfClass:[RCDChatListViewController class]]) {
+            [(RCDChatListViewController *)chatList updateBadgeValueForTabBarItem];
+        }
     });
     
 }
@@ -210,6 +267,14 @@ extern NSString * const RCUChatViewControllerCleanMessage;
  didSelectViewController:(UIViewController *)viewController {
     NSUInteger index = tabBarController.selectedIndex;
     RCD_MAIN_TAB_INDEX = index;
+#if defined(__IPHONE_18_0)
+    if (@available(iOS 18.0, *)) {
+        if (viewController == self.homeConversationContainer) {
+            [self setTabBarHidden:!self.homeConversationContainer.isExpanded &&
+                self.homeConversationContainer.currentConversationViewController != nil animated:NO];
+        }
+    }
+#endif
     if (self.previousIndex != index) {
         [self tabBarImageAnimation:index];
     }
@@ -299,6 +364,8 @@ extern NSString * const RCUChatViewControllerCleanMessage;
 }
 
 - (void)updateTabBarItemImages {
+    self.homeConversationContainer.tabBarItem.image = [[UIImage imageNamed:@"chat_list_unselect"] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+    self.homeConversationContainer.tabBarItem.selectedImage = [[UIImage imageNamed:@"chat_list_select"] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
     // 遍历所有 viewControllers，更新 tabBarItem 图片
     [self.viewControllers enumerateObjectsUsingBlock:^(__kindof UIViewController * _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
         if ([obj isKindOfClass:[RCDNavigationViewController class]]) {

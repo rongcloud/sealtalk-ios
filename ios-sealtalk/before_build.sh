@@ -6,6 +6,51 @@ if [ ! -d "$SEALTALK_FRAMEWORKER_PATH" ]; then
     mkdir -p "$SEALTALK_FRAMEWORKER_PATH"
 fi
 echo "----- Need_Extract_Arch = ${Need_Extract_Arch} -----"
+
+function is_simulator_build(){
+    case "${PLATFORM_NAME:-}${EFFECTIVE_PLATFORM_NAME:-}${SDK_NAME:-}" in
+        *iphonesimulator*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+function current_sdk_dir(){
+    if is_simulator_build; then
+        echo "iphonesimulator.sdk"
+    else
+        echo "iphoneos.sdk"
+    fi
+}
+
+function copy_frameworks_from_dir(){
+    Source_Dir=$1
+    Dest_Dir=$2
+    if [ ! -d "$Source_Dir" ]; then
+        echo "error: framework directory not found: $Source_Dir" >&2
+        exit 1
+    fi
+
+    Has_Framework="false"
+    for Framework_Path in "$Source_Dir"/*.framework; do
+        [ -e "$Framework_Path" ] || continue
+        Has_Framework="true"
+        cp -af "$Framework_Path" "$Dest_Dir"
+    done
+
+    if [ "$Has_Framework" != "true" ]; then
+        echo "error: no framework found in: $Source_Dir" >&2
+        exit 1
+    fi
+}
+
+function strip_arch_if_present(){
+    Binary_Path=$1
+    Arch_Name=$2
+    if lipo -verify_arch "$Arch_Name" "$Binary_Path" >/dev/null 2>&1; then
+        lipo -remove "$Arch_Name" "$Binary_Path" -output "$Binary_Path"
+    fi
+}
+
 function copy_sdk(){
     SDK_Path=$1
     SealTalk_Path=$2
@@ -13,11 +58,11 @@ function copy_sdk(){
     echo "----- SealTalk_Path: ${SealTalk_Path} -----"
     echo "----- SDK_Path: ${SDK_Path} -----"
     cp -af ${SDK_Path}/bin/* $SealTalk_Path
-    cp -af ${SDK_Path}/bin_tmp/iphoneos.sdk/*.framework $SealTalk_Path
+    copy_frameworks_from_dir "${SDK_Path}/bin_tmp/$(current_sdk_dir)" "$SealTalk_Path"
     rm -rf ${SealTalk_Path}/*.xcframework
-    if [ ${Need_Extract_Arch} = "true" ]; then
-        lipo -remove x86_64 ${SealTalk_Path}/${SDK_Name}.framework/${SDK_Name} -output ${SealTalk_Path}/${SDK_Name}.framework/${SDK_Name}
-        lipo -remove i386 ${SealTalk_Path}/${SDK_Name}.framework/${SDK_Name} -output ${SealTalk_Path}/${SDK_Name}.framework/${SDK_Name}
+    if [ "${Need_Extract_Arch}" = "true" ] && ! is_simulator_build; then
+        strip_arch_if_present "${SealTalk_Path}/${SDK_Name}.framework/${SDK_Name}" "x86_64"
+        strip_arch_if_present "${SealTalk_Path}/${SDK_Name}.framework/${SDK_Name}" "i386"
     fi
 }
 
@@ -157,36 +202,42 @@ fi
 
 #copy ifly
 IFLY_PATH="../ios-imsdk/ifly/bin"
-if [ -d "$IFLY_PATH" ]; then
+if [ -d "$IFLY_PATH" ] && ! is_simulator_build; then
     echo "sealtalk build: copy ifly"
     SEALTALK_IFLY_FRAMEWORKER_PATH="${SEALTALK_FRAMEWORKER_PATH}/RongiFlyKit/"
     if [ ! -d $SEALTALK_IFLY_FRAMEWORKER_PATH ]; then
         mkdir -p $SEALTALK_IFLY_FRAMEWORKER_PATH
     fi
     cp -af ${IFLY_PATH}/* $SEALTALK_IFLY_FRAMEWORKER_PATH
-    cp -af ${IFLY_PATH}_tmp/iphoneos.sdk/*.framework $SEALTALK_IFLY_FRAMEWORKER_PATH
+    rm -rf "${SEALTALK_IFLY_FRAMEWORKER_PATH}/RongiFlyKit.framework"
+    IFLY_FRAMEWORK="../ios-imsdk/ifly/bin_tmp/iphoneos-RongiFlyKit.framework"
+    if [ ! -d "$IFLY_FRAMEWORK" ]; then
+        echo "error: RongiFlyKit framework not found: $IFLY_FRAMEWORK" >&2
+        exit 1
+    fi
+    cp -af "$IFLY_FRAMEWORK" "${SEALTALK_IFLY_FRAMEWORKER_PATH}/RongiFlyKit.framework"
     rm -rf $SEALTALK_IFLY_FRAMEWORKER_PATH/*.xcframework
 fi
 
 #copy RongCallKit
 CALLKIT_PATH="../ios-rtcsdk/RongCallKit/bin"
-if [ -d "$CALLKIT_PATH" ]; then
+if [ -d "$CALLKIT_PATH" ] && ! is_simulator_build; then
     echo "sealtalk build: copy callkit"
     SEALTALK_CALLKIT_FRAMEWORKER_PATH="${SEALTALK_FRAMEWORKER_PATH}/RongCallKit/"
     if [ ! -d $SEALTALK_CALLKIT_FRAMEWORKER_PATH ]; then
         mkdir -p $SEALTALK_CALLKIT_FRAMEWORKER_PATH
     fi
     cp -af ${CALLKIT_PATH}/* $SEALTALK_CALLKIT_FRAMEWORKER_PATH
-    cp -af ${CALLKIT_PATH}_tmp/iphoneos.sdk/*.framework $SEALTALK_CALLKIT_FRAMEWORKER_PATH
+    copy_frameworks_from_dir "../ios-rtcsdk/RongCallKit/bin_tmp/$(current_sdk_dir)" "$SEALTALK_CALLKIT_FRAMEWORKER_PATH"
     rm -rf $SEALTALK_CALLKIT_FRAMEWORKER_PATH/*.xcframework
-    if [ ${Need_Extract_Arch} = "true" ]; then
-        lipo -remove x86_64 ${SEALTALK_CALLKIT_FRAMEWORKER_PATH}/RongCallKit.framework/RongCallKit -output ${SEALTALK_CALLKIT_FRAMEWORKER_PATH}/RongCallKit.framework/RongCallKit
+    if [ "${Need_Extract_Arch}" = "true" ] && ! is_simulator_build; then
+        strip_arch_if_present "${SEALTALK_CALLKIT_FRAMEWORKER_PATH}/RongCallKit.framework/RongCallKit" "x86_64"
     fi
 fi
 
 #copy RongCallLib
 CALLLIB_PATH="../ios-rtcsdk/RongCallLib/bin"
-if [ -d "$CALLLIB_PATH" ]; then
+if [ -d "$CALLLIB_PATH" ] && ! is_simulator_build; then
     echo "sealtalk build: copy callLib"
     SEALTALK_CALLLIB_FRAMEWORKER_PATH="${SEALTALK_FRAMEWORKER_PATH}/RongCallLib/"
     if [ ! -d $SEALTALK_CALLLIB_FRAMEWORKER_PATH ]; then
@@ -194,26 +245,26 @@ if [ -d "$CALLLIB_PATH" ]; then
     fi
     
     cp -af ${CALLLIB_PATH}/* $SEALTALK_CALLLIB_FRAMEWORKER_PATH
-    cp -af ${CALLLIB_PATH}_tmp/iphoneos.sdk/*.framework $SEALTALK_CALLLIB_FRAMEWORKER_PATH
+    copy_frameworks_from_dir "../ios-rtcsdk/RongCallLib/bin_tmp/$(current_sdk_dir)" "$SEALTALK_CALLLIB_FRAMEWORKER_PATH"
     rm -rf $SEALTALK_CALLLIB_FRAMEWORKER_PATH/*.xcframework
-    if [ ${Need_Extract_Arch} = "true" ]; then
-        lipo -remove x86_64 ${SEALTALK_CALLLIB_FRAMEWORKER_PATH}/RongCallLib.framework/RongCallLib -output ${SEALTALK_CALLLIB_FRAMEWORKER_PATH}/RongCallLib.framework/RongCallLib
+    if [ "${Need_Extract_Arch}" = "true" ] && ! is_simulator_build; then
+        strip_arch_if_present "${SEALTALK_CALLLIB_FRAMEWORKER_PATH}/RongCallLib.framework/RongCallLib" "x86_64"
     fi
 fi
 
 #copy RongRTCLib
 RTCLIB_PATH="../ios-rtcsdk/RongRTCLib/bin"
-if [ -d "$RTCLIB_PATH" ]; then
+if [ -d "$RTCLIB_PATH" ] && ! is_simulator_build; then
     echo "sealtalk build: copy rtclib"
     SEALTALK_RTCLIB_FRAMEWORKER_PATH="${SEALTALK_FRAMEWORKER_PATH}/RongRTCLib/"
     if [ ! -d $SEALTALK_RTCLIB_FRAMEWORKER_PATH ]; then
         mkdir -p $SEALTALK_RTCLIB_FRAMEWORKER_PATH
     fi
     cp -af ${RTCLIB_PATH}/* $SEALTALK_RTCLIB_FRAMEWORKER_PATH
-    cp -af ${RTCLIB_PATH}_tmp/iphoneos.sdk/*.framework $SEALTALK_RTCLIB_FRAMEWORKER_PATH
+    copy_frameworks_from_dir "../ios-rtcsdk/RongRTCLib/bin_tmp/$(current_sdk_dir)" "$SEALTALK_RTCLIB_FRAMEWORKER_PATH"
     rm -rf $SEALTALK_RTCLIB_FRAMEWORKER_PATH/*.xcframework
-    if [ ${Need_Extract_Arch} = "true" ]; then
-        lipo -remove x86_64 ${SEALTALK_RTCLIB_FRAMEWORKER_PATH}/RongRTCLib.framework/RongRTCLib -output ${SEALTALK_RTCLIB_FRAMEWORKER_PATH}/RongRTCLib.framework/RongRTCLib
+    if [ "${Need_Extract_Arch}" = "true" ] && ! is_simulator_build; then
+        strip_arch_if_present "${SEALTALK_RTCLIB_FRAMEWORKER_PATH}/RongRTCLib.framework/RongRTCLib" "x86_64"
     fi
 fi
 

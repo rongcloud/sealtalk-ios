@@ -7,6 +7,7 @@
 //
 
 #import "RCDSettingsTableViewController.h"
+#import "AppDelegate.h"
 #import "RCDBaseSettingTableViewCell.h"
 #import "RCNDLoginViewController.h"
 #import "RCDMessageNotifySettingTableViewController.h"
@@ -198,6 +199,7 @@
 }
 
 - (void)clearAccountInfo{
+    [(AppDelegate *)UIApplication.sharedApplication.delegate stopIMRecovery];
     [UIApplication sharedApplication].applicationIconBadgeNumber = 0;
     [DEFAULTS removeObjectForKey:RCDIMTokenKey];
     [RCDNotificationServiceDefaults removeObjectForKey:RCDIMTokenKey];

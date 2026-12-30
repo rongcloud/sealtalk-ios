@@ -10,6 +10,9 @@
 
 @interface RCDTabBarBtn : UIButton
 
+@property (nonatomic, weak) UITabBar *tabBar;
+@property (nonatomic, assign, readonly) BOOL badgeInteractionActive;
+
 /** 大圆脱离小圆的最大距离 */
 @property (nonatomic, assign) CGFloat maxDistance;
 

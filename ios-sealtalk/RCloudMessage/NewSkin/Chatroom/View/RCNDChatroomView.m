@@ -26,30 +26,49 @@
     [super setupView];
     UIImageView *imageView = [self imageViewWithName:@"sealtalk_background"];
     [self addSubview:imageView];
-    [self addSubview:self.warmHomeControl];
-    [self addSubview:self.futureTouchControl];
-    [self addSubview:self.musicHeavenControl];
-    [self addSubview:self.gameInfoControl];
-    UILayoutGuide *margins = self.layoutMarginsGuide;
+    UIScrollView *scrollView = [UIScrollView new];
+    scrollView.translatesAutoresizingMaskIntoConstraints = NO;
+    // 滚动容器本身已约束到安全区，避免系统再次添加内容边距。
+    scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+    [self addSubview:scrollView];
+    UIView *contentView = [UIView new];
+    contentView.translatesAutoresizingMaskIntoConstraints = NO;
+    [scrollView addSubview:contentView];
+    [contentView addSubview:self.warmHomeControl];
+    [contentView addSubview:self.futureTouchControl];
+    [contentView addSubview:self.musicHeavenControl];
+    [contentView addSubview:self.gameInfoControl];
+    UILayoutGuide *safeArea = self.safeAreaLayoutGuide;
     CGFloat gap = 10.0;
     [NSLayoutConstraint activateConstraints:@[
         [imageView.topAnchor constraintEqualToAnchor:self.topAnchor],
         [imageView.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
         [imageView.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
         [imageView.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+
+        [scrollView.topAnchor constraintEqualToAnchor:safeArea.topAnchor],
+        [scrollView.bottomAnchor constraintEqualToAnchor:safeArea.bottomAnchor],
+        [scrollView.leadingAnchor constraintEqualToAnchor:safeArea.leadingAnchor],
+        [scrollView.trailingAnchor constraintEqualToAnchor:safeArea.trailingAnchor],
+        [contentView.topAnchor constraintEqualToAnchor:scrollView.contentLayoutGuide.topAnchor],
+        [contentView.bottomAnchor constraintEqualToAnchor:scrollView.contentLayoutGuide.bottomAnchor],
+        [contentView.leadingAnchor constraintEqualToAnchor:scrollView.contentLayoutGuide.leadingAnchor],
+        [contentView.trailingAnchor constraintEqualToAnchor:scrollView.contentLayoutGuide.trailingAnchor],
+        [contentView.widthAnchor constraintEqualToAnchor:scrollView.frameLayoutGuide.widthAnchor],
         
-        [self.warmHomeControl.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:16],
-        [self.warmHomeControl.topAnchor constraintEqualToAnchor:margins.topAnchor constant:20],
-        [self.warmHomeControl.widthAnchor constraintEqualToAnchor:self.widthAnchor multiplier:170.0/375.0],
+        [self.warmHomeControl.leadingAnchor constraintEqualToAnchor:contentView.leadingAnchor constant:16],
+        [self.warmHomeControl.topAnchor constraintEqualToAnchor:contentView.topAnchor constant:20],
+        [self.warmHomeControl.widthAnchor constraintEqualToAnchor:contentView.widthAnchor multiplier:170.0/375.0],
         [self.warmHomeControl.heightAnchor constraintEqualToAnchor:self.warmHomeControl.widthAnchor multiplier:206.0/170.0],
         
-        [self.futureTouchControl.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-16],
+        [self.futureTouchControl.trailingAnchor constraintEqualToAnchor:contentView.trailingAnchor constant:-16],
         [self.futureTouchControl.topAnchor constraintEqualToAnchor:self.warmHomeControl.topAnchor constant:0],
 
-        [self.futureTouchControl.heightAnchor constraintEqualToAnchor:self.warmHomeControl.heightAnchor multiplier:98.0/206.0],
         [self.futureTouchControl.widthAnchor constraintEqualToAnchor:self.futureTouchControl.heightAnchor multiplier:187.0/98.0],
 
         [self.musicHeavenControl.trailingAnchor constraintEqualToAnchor:self.futureTouchControl.trailingAnchor],
+        // 间距保持固定，由上下两张卡片平分可用高度，避免随容器宽度放大。
+        [self.musicHeavenControl.topAnchor constraintEqualToAnchor:self.futureTouchControl.bottomAnchor constant:gap],
         [self.musicHeavenControl.bottomAnchor constraintEqualToAnchor:self.warmHomeControl.bottomAnchor],
         [self.musicHeavenControl.heightAnchor constraintEqualToAnchor:self.futureTouchControl.heightAnchor],
         [self.musicHeavenControl.widthAnchor constraintEqualToAnchor:self.musicHeavenControl.heightAnchor multiplier:212.0/98.0],
@@ -57,7 +76,9 @@
         [self.gameInfoControl.leadingAnchor constraintEqualToAnchor:self.warmHomeControl.leadingAnchor],
         [self.gameInfoControl.trailingAnchor constraintEqualToAnchor:self.futureTouchControl.trailingAnchor],
         [self.gameInfoControl.topAnchor constraintEqualToAnchor:self.warmHomeControl.bottomAnchor constant:gap],
-        [self.gameInfoControl.heightAnchor constraintEqualToAnchor:self.gameInfoControl.widthAnchor multiplier:98.0/343.0]
+        [self.gameInfoControl.heightAnchor constraintEqualToAnchor:self.gameInfoControl.widthAnchor multiplier:98.0/343.0],
+        // 由最后一张卡片闭合内容高度，横屏时超出可视区域的内容仍可滚动到达。
+        [self.gameInfoControl.bottomAnchor constraintEqualToAnchor:contentView.bottomAnchor constant:-20]
     ]];
 }
 

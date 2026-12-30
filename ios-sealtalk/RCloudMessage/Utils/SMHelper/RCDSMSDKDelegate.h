@@ -7,12 +7,12 @@
 //
 
 #import <Foundation/Foundation.h>
-#if !RCDDebugFraundPreventionDisable
+#if !RCDDebugFraundPreventionDisable && !TARGET_OS_SIMULATOR
 #import "SmAntiFraud.h"
 #endif
 NS_ASSUME_NONNULL_BEGIN
 
-#if RCDDebugFraundPreventionDisable
+#if RCDDebugFraundPreventionDisable || TARGET_OS_SIMULATOR
 @interface RCDSMSDKDelegate : NSObject
 #else
 @interface RCDSMSDKDelegate : NSObject <ServerSmidProtocol>

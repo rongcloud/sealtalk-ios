@@ -30,8 +30,9 @@
     [inner addSubview:bar];
 //     使用 Auto Layout，与 RCSearchBarListView 保持一致
     [NSLayoutConstraint activateConstraints:@[
-        [inner.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:16],
-        [inner.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-16],
+        // 表头铺满列表，搜索内容单独避让水平安全区。
+        [inner.leadingAnchor constraintEqualToAnchor:self.safeAreaLayoutGuide.leadingAnchor constant:16],
+        [inner.trailingAnchor constraintEqualToAnchor:self.safeAreaLayoutGuide.trailingAnchor constant:-16],
         [inner.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
         [inner.heightAnchor constraintEqualToConstant:barHeight],
         

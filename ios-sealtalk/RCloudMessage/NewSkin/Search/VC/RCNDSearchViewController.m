@@ -48,10 +48,22 @@
     [self.listView configureSearchBar:[[self currentViewModel] searchBar]];
     self.navigationItem.title = RCDLocalizedString(@"search");
     [self configureLeftBackButton];
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        // 搜索的关闭入口留在所属导航栏，不参与系统竖向栏整合。
+        for (UIBarButtonItem *item in self.navigationItem.leftBarButtonItems) {
+            item.axisBehavior = UIBarButtonItemAxisBehaviorHorizontalOnly;
+        }
+    }
+#endif
 }
 
 - (void)leftBarButtonBackAction {
-    [self dismissViewControllerAnimated:YES completion:nil];
+    if (self.navigationController.viewControllers.firstObject == self) {
+        [self dismissViewControllerAnimated:YES completion:nil];
+    } else {
+        [self.navigationController popViewControllerAnimated:YES];
+    }
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {

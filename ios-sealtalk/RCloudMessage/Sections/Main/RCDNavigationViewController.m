@@ -10,8 +10,79 @@
 #import "RCDCommonDefine.h"
 #import "RCDUtilities.h"
 #import "RCDSemanticContext.h"
+#import "RCDChatViewController.h"
+#import "RCNDMainTabBarViewController.h"
+#import "UITabBar+badge.h"
 #import <RongIMKit/RongIMKit.h>
 @interface RCDNavigationViewController ()
+
+@end
+
+@interface RCDConversationActionNavigationController ()
+@property (nonatomic, weak) RCConversationContainerViewController *conversationContainer;
+@end
+
+@implementation RCDConversationActionNavigationController
+
+- (instancetype)initWithRootViewController:(UIViewController *)rootViewController
+                    conversationContainer:(RCConversationContainerViewController *)conversationContainer {
+    self = [super initWithRootViewController:rootViewController];
+    if (self) {
+        _conversationContainer = conversationContainer;
+        self.modalPresentationStyle = UIModalPresentationFullScreen;
+    }
+    return self;
+}
+
+- (void)closeAction {
+    [self.view endEditing:YES];
+    [self dismissViewControllerAnimated:YES completion:nil];
+}
+
+- (UIViewController *)popViewControllerAnimated:(BOOL)animated {
+    if (self.viewControllers.count == 1) {
+        [self.view endEditing:YES];
+        [self dismissViewControllerAnimated:animated completion:nil];
+        return nil;
+    }
+    return [super popViewControllerAnimated:animated];
+}
+
+- (BOOL)showConversationIfNeeded:(UIViewController *)viewController animated:(BOOL)animated {
+    if (![viewController isKindOfClass:[RCConversationViewController class]] || !self.conversationContainer) {
+        return NO;
+    }
+    RCConversationContainerViewController *container = self.conversationContainer;
+    [self.view endEditing:YES];
+    // 选人或建群完成后由原会话容器接管详情，保留横竖屏切换和列表返回路径。
+    [self dismissViewControllerAnimated:animated completion:^{
+        [container presentConversationViewController:(RCConversationViewController *)viewController animated:NO];
+    }];
+    return YES;
+}
+
+- (void)pushViewController:(UIViewController *)viewController animated:(BOOL)animated {
+    if (![self showConversationIfNeeded:viewController animated:animated]) {
+        [super pushViewController:viewController animated:animated];
+    }
+}
+
+- (void)setViewControllers:(NSArray<UIViewController *> *)viewControllers animated:(BOOL)animated {
+    if (![self showConversationIfNeeded:viewControllers.lastObject animated:animated]) {
+        [super setViewControllers:viewControllers animated:animated];
+    }
+}
+
+- (void)navigationController:(UINavigationController *)navigationController
+     willShowViewController:(UIViewController *)viewController
+                   animated:(BOOL)animated {
+    [super navigationController:navigationController willShowViewController:viewController animated:animated];
+    if (viewController == self.viewControllers.firstObject && viewController.navigationItem.leftBarButtonItems.count == 0) {
+        UIImage *image = RCDynamicImage(@"navigation_bar_btn_back_img", @"navigator_btn_back");
+        viewController.navigationItem.leftBarButtonItems =
+            [RCKitUtility getLeftNavigationItems:image title:@"" target:self action:@selector(closeAction)];
+    }
+}
 
 @end
 
@@ -71,9 +142,24 @@
     if ([self respondsToSelector:@selector(interactivePopGestureRecognizer)] && animated == YES) {
         self.interactivePopGestureRecognizer.enabled = NO;
     }
-    if (self.childViewControllers.count==1) {
-            viewController.hidesBottomBarWhenPushed = YES; //viewController是将要被push的控制器
+    RCConversationContainerViewController *container = [RCConversationContainerViewController containerForViewController:self];
+    if (!container) {
+        if (self.childViewControllers.count == 1) {
+            viewController.hidesBottomBarWhenPushed = YES;
         }
+    } else if ([viewController isKindOfClass:[RCDChatViewController class]]) {
+#if defined(__IPHONE_18_0)
+        if (@available(iOS 18.0, *)) {
+            viewController.hidesBottomBarWhenPushed = NO;
+        } else {
+            viewController.hidesBottomBarWhenPushed = YES;
+        }
+#else
+        viewController.hidesBottomBarWhenPushed = YES;
+#endif
+    } else if (self.childViewControllers.count > 0) {
+        viewController.hidesBottomBarWhenPushed = !container.isExpanded;
+    }
     [super pushViewController:viewController animated:animated];
 }
 
@@ -93,22 +179,69 @@
 }
 
 #pragma mark UINavigationControllerDelegate
+- (BOOL)shouldHideTabBarForViewController:(UIViewController *)viewController {
+    RCConversationContainerViewController *container = [RCConversationContainerViewController containerForViewController:self];
+    if (container) {
+        return container.currentConversationViewController ? !container.isExpanded : viewController.hidesBottomBarWhenPushed;
+    }
+    return viewController.hidesBottomBarWhenPushed;
+}
+
+- (void)updateTabBarForViewController:(UIViewController *)viewController animated:(BOOL)animated {
+#if defined(__IPHONE_18_0)
+    if (@available(iOS 18.0, *)) {
+        UITabBarController *tabController = self.tabBarController;
+        RCConversationContainerViewController *container = [RCConversationContainerViewController containerForViewController:self];
+        if (!container || !viewController || tabController.selectedViewController != container) {
+            return;
+        }
+        BOOL hidden = [self shouldHideTabBarForViewController:viewController];
+        if (tabController.isTabBarHidden != hidden) {
+            [tabController setTabBarHidden:hidden animated:animated];
+        }
+    }
+#endif
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    [self updateTabBarForViewController:self.topViewController animated:NO];
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self updateTabBarForViewController:self.topViewController animated:NO];
+}
+
+- (void)navigationController:(UINavigationController *)navigationController
+     willShowViewController:(UIViewController *)viewController
+                   animated:(BOOL)animated {
+    [self updateTabBarForViewController:viewController animated:animated];
+}
+
 - (void)navigationController:(UINavigationController *)navigationController
        didShowViewController:(UIViewController *)viewController
                     animated:(BOOL)animate {
+    [self updateTabBarForViewController:viewController animated:NO];
+    // 导航过渡期间浮动 Tab 的图标可能不可用，页面显示完成后恢复红点布局。
+    [self.tabBarController.tabBar layoutBadges];
     if ([self respondsToSelector:@selector(interactivePopGestureRecognizer)]) {
         self.interactivePopGestureRecognizer.enabled = YES;
     }
 }
 
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer {
-    if ([gestureRecognizer isEqual:self.interactivePopGestureRecognizer] && self.viewControllers.count > 1 &&
-        [self.visibleViewController isEqual:[self.viewControllers lastObject]]) {
-        //判断当导航堆栈中存在页面，并且可见视图如果不是导航堆栈中的最后一个视图时，就会屏蔽掉滑动返回的手势。此设置是为了避免页面滑动返回时因动画存在延迟所导致的卡死。
-        return YES;
-    } else {
+    if (gestureRecognizer != self.interactivePopGestureRecognizer || self.viewControllers.count <= 1) {
         return NO;
     }
+    UIViewController *top = self.topViewController;
+    if (self.splitViewController.isCollapsed && [top isKindOfClass:UINavigationController.class]) {
+        UINavigationController *detail = (UINavigationController *)top;
+        RCConversationContainerViewController *container = [RCConversationContainerViewController containerForViewController:self];
+        return detail.viewControllers.count == 1 && detail.topViewController == container.currentConversationViewController &&
+            self.visibleViewController == detail.topViewController && !self.transitionCoordinator && !detail.transitionCoordinator;
+    }
+    return self.visibleViewController == top;
 }
 
 @end

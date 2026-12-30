@@ -39,7 +39,7 @@
     chatVC.targetId = self.info.targetId;
     chatVC.title = self.title;
     chatVC.locatedMessageSentTime = self.info.sentTime;
-    [vc.navigationController pushViewController:chatVC animated:YES];
+    [self showConversationViewController:chatVC fromViewController:vc];
 }
 
 - (void)fetchDataInfoIfNeed {

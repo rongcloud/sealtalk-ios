@@ -12,3 +12,12 @@
     : UINavigationController <UIGestureRecognizerDelegate, UINavigationControllerDelegate>
 
 @end
+
+@class RCConversationContainerViewController;
+
+@interface RCDConversationActionNavigationController : RCDNavigationViewController
+
+- (instancetype)initWithRootViewController:(UIViewController *)rootViewController
+                    conversationContainer:(RCConversationContainerViewController *)conversationContainer;
+
+@end

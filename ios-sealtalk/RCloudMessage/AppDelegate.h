@@ -12,5 +12,10 @@
 @interface AppDelegate : UIResponder <UIApplicationDelegate, RCIMConnectionStatusDelegate, RCIMReceiveMessageDelegate, RCIMMessageInterceptor>
 
 @property (strong, nonatomic) UIWindow *window;
+- (void)stopIMRecovery;
+
+#if defined(DEBUG) && !TARGET_OS_SIMULATOR
+- (void)showDoraemon;
+#endif
 
 @end

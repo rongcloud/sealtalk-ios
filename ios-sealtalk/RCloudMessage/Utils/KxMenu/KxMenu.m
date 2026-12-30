@@ -166,8 +166,12 @@ typedef enum {
 - (void)setupFrameInView:(UIView *)view fromRect:(CGRect)fromRect {
     const CGSize contentSize = _contentView.frame.size;
 
-    const CGFloat outerWidth = view.bounds.size.width;
-    const CGFloat outerHeight = view.bounds.size.height;
+    // 菜单的可用区域跟随承载窗口安全区，避免覆盖系统侧栏或刘海区域。
+    UIEdgeInsets safeAreaInsets = view.safeAreaInsets;
+    const CGFloat safeMinX = safeAreaInsets.left;
+    const CGFloat safeMinY = safeAreaInsets.top;
+    const CGFloat safeMaxX = CGRectGetWidth(view.bounds) - safeAreaInsets.right;
+    const CGFloat safeMaxY = CGRectGetHeight(view.bounds) - safeAreaInsets.bottom;
 
     const CGFloat rectX0 = fromRect.origin.x;
     const CGFloat rectX1 = fromRect.origin.x + fromRect.size.width;
@@ -183,16 +187,16 @@ typedef enum {
 
     const CGFloat kMargin = 12.f;
 
-    if (heightPlusArrow < (outerHeight - rectY1)) {
+    if (heightPlusArrow < (safeMaxY - rectY1)) {
 
         _arrowDirection = KxMenuViewArrowDirectionUp;
         CGPoint point = (CGPoint){rectXM - widthHalf, rectY1 + 20};
 
-        if (point.x < kMargin)
-            point.x = kMargin;
+        if (point.x < safeMinX + kMargin)
+            point.x = safeMinX + kMargin;
 
-        if ((point.x + contentSize.width + kMargin) > outerWidth)
-            point.x = outerWidth - contentSize.width - kMargin;
+        if ((point.x + contentSize.width + kMargin) > safeMaxX)
+            point.x = safeMaxX - contentSize.width - kMargin;
 
         _arrowPosition = rectXM - point.x;
         //_arrowPosition = MAX(16, MIN(_arrowPosition, contentSize.width - 16));
@@ -202,16 +206,16 @@ typedef enum {
 
             point, contentSize.width, contentSize.height + kArrowSize};
 
-    } else if (heightPlusArrow < rectY0) {
+    } else if (heightPlusArrow < (rectY0 - safeMinY)) {
 
         _arrowDirection = KxMenuViewArrowDirectionDown;
         CGPoint point = (CGPoint){rectXM - widthHalf, rectY0 - heightPlusArrow};
 
-        if (point.x < kMargin)
-            point.x = kMargin;
+        if (point.x < safeMinX + kMargin)
+            point.x = safeMinX + kMargin;
 
-        if ((point.x + contentSize.width + kMargin) > outerWidth)
-            point.x = outerWidth - contentSize.width - kMargin;
+        if ((point.x + contentSize.width + kMargin) > safeMaxX)
+            point.x = safeMaxX - contentSize.width - kMargin;
 
         _arrowPosition = rectXM - point.x;
         _contentView.frame = (CGRect){CGPointZero, contentSize};
@@ -220,16 +224,16 @@ typedef enum {
 
             point, contentSize.width, contentSize.height + kArrowSize};
 
-    } else if (widthPlusArrow < (outerWidth - rectX1)) {
+    } else if (widthPlusArrow < (safeMaxX - rectX1)) {
 
         _arrowDirection = KxMenuViewArrowDirectionLeft;
         CGPoint point = (CGPoint){rectX1, rectYM - heightHalf};
 
-        if (point.y < kMargin)
-            point.y = kMargin;
+        if (point.y < safeMinY + kMargin)
+            point.y = safeMinY + kMargin;
 
-        if ((point.y + contentSize.height + kMargin) > outerHeight)
-            point.y = outerHeight - contentSize.height - kMargin;
+        if ((point.y + contentSize.height + kMargin) > safeMaxY)
+            point.y = safeMaxY - contentSize.height - kMargin;
 
         _arrowPosition = rectYM - point.y;
         _contentView.frame = (CGRect){kArrowSize, 0, contentSize};
@@ -238,16 +242,16 @@ typedef enum {
 
             point, contentSize.width + kArrowSize, contentSize.height};
 
-    } else if (widthPlusArrow < rectX0) {
+    } else if (widthPlusArrow < (rectX0 - safeMinX)) {
 
         _arrowDirection = KxMenuViewArrowDirectionRight;
         CGPoint point = (CGPoint){rectX0 - widthPlusArrow, rectYM - heightHalf};
 
-        if (point.y < kMargin)
-            point.y = kMargin;
+        if (point.y < safeMinY + kMargin)
+            point.y = safeMinY + kMargin;
 
-        if ((point.y + contentSize.height + 5) > outerHeight)
-            point.y = outerHeight - contentSize.height - kMargin;
+        if ((point.y + contentSize.height + 5) > safeMaxY)
+            point.y = safeMaxY - contentSize.height - kMargin;
 
         _arrowPosition = rectYM - point.y;
         _contentView.frame = (CGRect){CGPointZero, contentSize};
@@ -262,7 +266,9 @@ typedef enum {
 
         self.frame = (CGRect){
 
-            (outerWidth - contentSize.width) * 0.5f, (outerHeight - contentSize.height) * 0.5f, contentSize,
+            safeMinX + (safeMaxX - safeMinX - contentSize.width) * 0.5f,
+            safeMinY + (safeMaxY - safeMinY - contentSize.height) * 0.5f,
+            contentSize,
         };
     }
 }
